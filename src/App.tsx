@@ -1,53 +1,43 @@
-import {useEffect, useState} from 'react'
+import {useState} from 'react'
+import {
+  projectLayers,
+  projects,
+  type ProjectLayer,
+} from './data/projects'
 
-type Role = 'backend' | 'fullstack' | 'platform'
-
-type Layer = {
-  id: 'interface' | 'api' | 'runtime' | 'data'
-  number: string
+type Section = {
+  id: string
   label: string
+  number: string
   className: string
-  roles: Role[]
-}
-
-const layers: Layer[] = [
-  {
-    id: 'interface',
-    number: '01',
-    label: 'Interfaccia',
-    className: 'shape--blue',
-    roles: ['fullstack'],
-  },
-  {
-    id: 'api',
-    number: '02',
-    label: 'API',
-    className: 'shape--cyan',
-    roles: ['backend', 'fullstack', 'platform'],
-  },
-  {
-    id: 'runtime',
-    number: '03',
-    label: 'Runtime',
-    className: 'shape--coral',
-    roles: ['fullstack', 'platform'],
-  },
-  {
-    id: 'data',
-    number: '04',
-    label: 'Dati',
-    className: 'shape--yellow',
-    roles: ['backend', 'fullstack', 'platform'],
-  },
-]
-
-const roleNotes: Record<Role, string> = {
-  backend: 'Backend · API e dati',
-  fullstack: 'Full-stack · tutti i layer',
-  platform: 'Platform · runtime, API e dati',
+  href: string
+  download?: string
 }
 
 const email = 'alessandro.condello.email@gmail.com'
+const cvHref = `${import.meta.env.BASE_URL}cv.pdf`
+const photoHref = `${import.meta.env.BASE_URL}photo.jpg`
+
+const sections: Section[] = [
+  {id: 'about', label: 'About', number: '01', className: 'shape--blue', href: '#about'},
+  {id: 'progetti', label: 'Progetti', number: '02', className: 'shape--cyan', href: '#progetti'},
+  {id: 'contatti', label: 'Contatti', number: '03', className: 'shape--coral', href: '#contatti'},
+  {
+    id: 'cv',
+    label: 'CV',
+    number: '04',
+    className: 'shape--yellow',
+    href: cvHref,
+    download: 'Alessandro-Condello-CV.pdf',
+  },
+]
+
+const layerClass: Record<ProjectLayer, string> = {
+  Interfaccia: 'layer--blue',
+  API: 'layer--cyan',
+  Runtime: 'layer--coral',
+  Dati: 'layer--yellow',
+}
 
 function PlaneIcon() {
   return (
@@ -58,135 +48,284 @@ function PlaneIcon() {
 }
 
 function App() {
-  const [role, setRole] = useState<Role>('fullstack')
-  const [menuOpen, setMenuOpen] = useState(false)
+  const [activeLayer, setActiveLayer] = useState<ProjectLayer | 'Tutti'>('Tutti')
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMenuOpen(false)
-      }
-    }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  const matchingProjects =
+    activeLayer === 'Tutti'
+      ? projects.length
+      : projects.filter(project => project.layers.includes(activeLayer)).length
 
   return (
-    <div className="page" data-role={role}>
-      <header className="nav">
-        <a className="nav-cta" href={`mailto:${email}`}>
-          Contatti
-        </a>
-        <button
-          className={`menu-toggle${menuOpen ? ' is-open' : ''}`}
-          type="button"
-          aria-label={menuOpen ? 'Chiudi menu' : 'Apri menu'}
-          aria-expanded={menuOpen}
-          aria-controls="mobile-menu"
-          onClick={() => setMenuOpen(open => !open)}
-        >
-          <span />
-          <span />
-          <span />
-        </button>
-      </header>
-
-      {menuOpen ? (
-        <nav className="mobile-menu" id="mobile-menu" aria-label="Menu">
-          {layers.map(layer => (
-            <span className="menu-item" key={layer.id}>
-              <i className={`menu-square ${layer.className.replace('shape--', 'menu-square--')}`} />
-              {layer.label}
-            </span>
-          ))}
-          <a
-            className="menu-item menu-item--contact"
-            href={`mailto:${email}`}
-            onClick={() => setMenuOpen(false)}
-          >
-            <i className="menu-square menu-square--contact" />
-            Contatti
-          </a>
-        </nav>
-      ) : null}
-
-      <main className="hero">
-        <div className="hero-copy">
-          <p className="hey">
-            <span className="wave" aria-hidden="true">👋</span> Ciao, sono
-          </p>
-          <h1>
-            Alessandro
-            <br />
-            Condello
-          </h1>
-          <p className="role-line">
-            <span className="rule" aria-hidden="true" />
-            <span>
-              Full-Stack <span className="accent">Developer.</span>
-            </span>
-          </p>
-          <p className="lead">
-            Costruisco sistemi dal runtime all’interfaccia. Backend, API e
-            client: mi piace capire il sistema intero, non solo il pezzo che si
-            vede.
-          </p>
-          <div className="actions">
-            <a className="btn" href={`mailto:${email}`}>
-              Scrivimi
-              <PlaneIcon />
-            </a>
+    <div className="page">
+      <main>
+        <section className="hero" id="top">
+          <div className="hero-copy">
+            <p className="hey">
+              <span className="wave" aria-hidden="true">👋</span> Ciao, sono
+            </p>
+            <h1>
+              Alessandro
+              <br />
+              Condello
+            </h1>
+            <p className="role-line">
+              <span className="rule" aria-hidden="true" />
+              <span>
+                Full-Stack <span className="accent">Developer.</span>
+              </span>
+            </p>
+            <p className="lead">
+              Costruisco sistemi dal runtime all’interfaccia. Backend, API e
+              client: mi piace capire il sistema intero, non solo il pezzo che
+              si vede.
+            </p>
+            <div className="actions">
+              <a className="btn" href={`mailto:${email}`}>
+                Scrivimi
+                <PlaneIcon />
+              </a>
+              <a className="text-link" href="#progetti">
+                Vedi i progetti →
+              </a>
+            </div>
           </div>
-          <div className="role-switch" role="group" aria-label="Esplora per ruolo">
-            <span className="role-switch-label">Esplora per ruolo</span>
-            {(['backend', 'fullstack', 'platform'] as Role[]).map(value => (
-              <button
-                className={`role-pill${role === value ? ' is-active' : ''}`}
-                key={value}
-                type="button"
-                aria-pressed={role === value}
-                onClick={() => setRole(value)}
+
+          <a className="hero-scroll" href="#about">
+            <span>Scorri</span>
+            <i aria-hidden="true" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+              <path d="M12 4v16M6 14l6 6 6-6" />
+            </svg>
+          </a>
+
+          <div className="shape-stack">
+            {sections.map(section => (
+              <a
+                className={`shape ${section.className}`}
+                href={section.href}
+                download={section.download}
+                key={section.id}
               >
-                {value === 'fullstack' ? 'Full-stack' : value === 'backend' ? 'Backend' : 'Platform'}
+                <span>{section.number}</span>
+                <b>{section.label}</b>
+              </a>
+            ))}
+          </div>
+        </section>
+
+        <section className="section about-section" id="about">
+          <div className="about-grid">
+            <div className="portrait-wrap">
+              <img src={photoHref} alt="Ritratto di Alessandro Condello" />
+              <span className="sticker">Ciao!</span>
+            </div>
+            <div className="about-copy">
+              <h2>
+                About<span>.</span>
+              </h2>
+              <p>
+                Neolaureato in Informatica all’Università di Milano-Bicocca. Ho
+                lavorato su una piattaforma per la validazione di software
+                safety-critical in RFI e nel tempo libero costruisco sistemi
+                personali, client open source e piccoli strumenti.
+              </p>
+              <p>
+                Mi interessa la parte invisibile — API, concorrenza,
+                persistenza, deploy — ma anche che il risultato finale sia
+                chiaro, veloce e piacevole da usare.
+              </p>
+
+              <div className="timeline">
+                <div className="timeline-item">
+                  <span className="timeline-year">2026</span>
+                  <div>
+                    <h3>Software Developer Intern · RFI</h3>
+                    <p>
+                      Piattaforma safety-critical per la validazione di software
+                      ferroviario: FastAPI, SQLite, concorrenza e import ZIP/Excel.
+                    </p>
+                  </div>
+                </div>
+                <div className="timeline-item">
+                  <span className="timeline-year">2021–26</span>
+                  <div>
+                    <h3>Laurea triennale in Informatica · Milano-Bicocca</h3>
+                    <p>
+                      93/110. Tesi: Continuous Integration Pipeline for
+                      Cyber-Physical Systems.
+                    </p>
+                  </div>
+                </div>
+                <div className="timeline-item">
+                  <span className="timeline-year">2016–21</span>
+                  <div>
+                    <h3>Diploma ITT Informatica e Telecomunicazioni</h3>
+                    <p>ITT “G. Fauser”, Novara · 100/100.</p>
+                  </div>
+                </div>
+              </div>
+
+              <div className="stack-block">
+                <span className="stack-label">Stack</span>
+                <div className="stack-chips">
+                  {[
+                    'TypeScript',
+                    'Node',
+                    'Express',
+                    'React',
+                    'React Native',
+                    'Python',
+                    'FastAPI',
+                    'SQL',
+                    'Java',
+                    'Docker',
+                    'CI',
+                    'Linux',
+                  ].map(item => (
+                    <span className="stack-chip" key={item}>
+                      {item}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
+              <a className="btn cv-btn" href={cvHref} download="Alessandro-Condello-CV.pdf">
+                Scarica CV
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="section projects-section" id="progetti">
+          <div className="section-head">
+            <div>
+              <h2>
+                Progetti<span>.</span>
+              </h2>
+              <p>
+                Quattro progetti scelti per mostrare profondità, ampiezza e
+                contesti diversi. Filtra per layer per vedere cosa cambia.
+              </p>
+            </div>
+            <span className="project-count">
+              {matchingProjects} {matchingProjects === 1 ? 'progetto' : 'progetti'}
+            </span>
+          </div>
+
+          <div className="filters" role="group" aria-label="Filtra i progetti per layer">
+            <button
+              className={`filter-pill${activeLayer === 'Tutti' ? ' is-active' : ''}`}
+              type="button"
+              aria-pressed={activeLayer === 'Tutti'}
+              onClick={() => setActiveLayer('Tutti')}
+            >
+              Tutti
+            </button>
+            {projectLayers.map(layer => (
+              <button
+                className={`filter-pill ${layerClass[layer]}${activeLayer === layer ? ' is-active' : ''}`}
+                key={layer}
+                type="button"
+                aria-pressed={activeLayer === layer}
+                onClick={() => setActiveLayer(layer)}
+              >
+                {layer}
               </button>
             ))}
           </div>
-          <p className="role-note" aria-live="polite">
-            {roleNotes[role]}
-          </p>
-        </div>
 
-        <div className="shape-stack" aria-hidden="true">
-          {layers.map(layer => {
-            const dimmed = !layer.roles.includes(role)
-            return (
-              <div
-                className={`shape ${layer.className}${dimmed ? ' is-dim' : ''}`}
-                key={layer.id}
-                aria-hidden="true"
+          <div className="projects-grid">
+            {projects.map((project, index) => {
+              const dimmed =
+                activeLayer !== 'Tutti' && !project.layers.includes(activeLayer)
+              return (
+                <article
+                  className={`project tone--${project.tone}${dimmed ? ' is-dim' : ''}`}
+                  key={project.id}
+                >
+                  <div className="project-top">
+                    <span className="project-index">
+                      {String(index + 1).padStart(2, '0')} / {project.title}
+                    </span>
+                    <span className="project-tag">{project.tag}</span>
+                    <a
+                      className="project-link"
+                      href={project.href}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`Apri ${project.title} su GitHub`}
+                    >
+                      ↗
+                    </a>
+                  </div>
+                  <h3>{project.title}</h3>
+                  <p className="project-subtitle">{project.subtitle}</p>
+                  <p className="project-description">{project.description}</p>
+                  <div className="project-layers">
+                    {project.layers.map(layer => (
+                      <button
+                        className={`layer-tag ${layerClass[layer]}${activeLayer === layer ? ' is-active' : ''}`}
+                        key={layer}
+                        type="button"
+                        aria-pressed={activeLayer === layer}
+                        onClick={() => setActiveLayer(layer)}
+                      >
+                        {layer}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="project-foot">
+                    <span>{project.stack.join(' · ')}</span>
+                    <span>{project.metric ?? project.meta}</span>
+                  </div>
+                </article>
+              )
+            })}
+          </div>
+
+          <a
+            className="archive-link"
+            href="https://github.com/TechAle"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Altri progetti su GitHub ↗
+          </a>
+        </section>
+
+        <section className="section contact-section" id="contatti">
+          <div className="contact-card">
+            <h2>Parliamo.</h2>
+            <p>
+              Cerco un ruolo backend o full-stack. Scrivimi: rispondo
+              volentieri.
+            </p>
+            <a className="contact-mail" href={`mailto:${email}`}>
+              {email}
+            </a>
+            <div className="contact-links">
+              <a href="https://github.com/TechAle" target="_blank" rel="noreferrer">
+                GitHub ↗
+              </a>
+              <a
+                href="https://www.linkedin.com/in/alessandro-condello-06018a232/"
+                target="_blank"
+                rel="noreferrer"
               >
-                <span>{layer.number}</span>
-                <b>{layer.label}</b>
-              </div>
-            )
-          })}
-        </div>
+                LinkedIn ↗
+              </a>
+              <a href={cvHref} download="Alessandro-Condello-CV.pdf">
+                CV PDF ↗
+              </a>
+              <span>Cameri (NO) · Milano · remoto</span>
+            </div>
+          </div>
+        </section>
       </main>
 
       <footer className="foot">
         <span>Alessandro Condello · 2026</span>
-        <div className="foot-links">
-          <a href="https://github.com/TechAle" target="_blank" rel="noreferrer">
-            GitHub ↗
-          </a>
-          <a
-            href="https://www.linkedin.com/in/alessandro-condello-06018a232/"
-            target="_blank"
-            rel="noreferrer"
-          >
-            LinkedIn ↗
-          </a>
-        </div>
+        <a href="#top">Torna su ↑</a>
       </footer>
     </div>
   )
