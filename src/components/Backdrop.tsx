@@ -7,6 +7,10 @@ const AREA_PER_RHOMBUS = 82_000
 const OFFSCREEN_MARGIN = 240
 const MAX_RESOLVE_ITERATIONS = 3
 const RESIZE_DEBOUNCE_MS = 140
+const POINTER_RADIUS = 150
+const POINTER_FORCE = 200
+const POINTER_DECAY = 3
+const MAX_SPEED = 40
 const PARALLELOGRAM: [number, number][] = [
   [-0.38, -0.5],
   [0.5, -0.5],
@@ -32,6 +36,7 @@ type Shape = {
   rotSpeed: number
   vx: number
   vy: number
+  baseSpeed: number
   tone: string
   alpha: number
   band: number
@@ -81,6 +86,23 @@ function writeVertices(shape: Shape, out: Point[]) {
     out[index].x = shape.x + lx * cos - ly * sin
     out[index].y = shape.y + lx * sin + ly * cos
   }
+}
+
+function distanceToShape(shape: Shape, x: number, y: number): number {
+  writeVertices(shape, scratchA)
+  let distance = -Infinity
+  for (let edge = 0; edge < 4; edge++) {
+    const start = scratchA[edge]
+    const end = scratchA[(edge + 1) % 4]
+    const dx = end.x - start.x
+    const dy = end.y - start.y
+    const length = Math.hypot(dx, dy)
+    const outside = (x - start.x) * (dy / length) + (y - start.y) * (-dx / length)
+    if (outside > distance) {
+      distance = outside
+    }
+  }
+  return Math.max(0, distance)
 }
 
 let projectedMin = 0
@@ -251,6 +273,7 @@ function makeShapeInBand(band: Band, width: number, viewportWidth: number, viewp
     rotSpeed: (Math.random() * 2 - 1) * 0.015 * band.speed,
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
+    baseSpeed: speed,
     tone: TONES[Math.floor(Math.random() * TONES.length)],
     alpha: 0.055 + Math.random() * 0.035,
     band: band.index,
@@ -315,13 +338,44 @@ function applyCounts(shapes: Shape[], bands: Band[], width: number, height: numb
   return shapes
 }
 
-function step(shapes: Shape[], bands: Band[], dt: number, width: number, scroll: number, height: number) {
+function step(
+  shapes: Shape[],
+  bands: Band[],
+  dt: number,
+  width: number,
+  scroll: number,
+  height: number,
+  pointer: Point | null,
+) {
   const active = activeBands(bands, scroll, height)
+  const home = active.has(0) ? pointer : null
 
   for (const shape of shapes) {
     if (!active.has(shape.band)) {
       continue
     }
+
+    if (home && shape.band === 0) {
+      const distance = distanceToShape(shape, home.x, home.y)
+      if (distance < POINTER_RADIUS) {
+        const dx = shape.x - home.x
+        const dy = shape.y - home.y
+        const centerDistance = Math.hypot(dx, dy)
+        if (centerDistance > 0) {
+          const falloff = 1 - distance / POINTER_RADIUS
+          const push = POINTER_FORCE * falloff * falloff * dt
+          shape.vx += (dx / centerDistance) * push
+          shape.vy += (dy / centerDistance) * push
+          const speed = Math.hypot(shape.vx, shape.vy)
+          if (speed > MAX_SPEED) {
+            const scale = MAX_SPEED / speed
+            shape.vx *= scale
+            shape.vy *= scale
+          }
+        }
+      }
+    }
+
     shape.x += shape.vx * dt
     shape.y += shape.vy * dt
     shape.rot += shape.rotSpeed * dt
@@ -337,6 +391,19 @@ function step(shapes: Shape[], bands: Band[], dt: number, width: number, scroll:
     const band = lookup.get(shape.band)
     if (band) {
       keepInBand(shape, band, width)
+    }
+  }
+
+  for (const shape of shapes) {
+    if (shape.band !== 0) {
+      continue
+    }
+    const speed = Math.hypot(shape.vx, shape.vy)
+    if (speed > shape.baseSpeed) {
+      const next = shape.baseSpeed + (speed - shape.baseSpeed) * Math.max(0, 1 - POINTER_DECAY * dt)
+      const scale = next / speed
+      shape.vx *= scale
+      shape.vy *= scale
     }
   }
 }
@@ -392,6 +459,8 @@ export function Backdrop() {
     let last = 0
     let resizeTimer = 0
     let resizeScheduled = false
+    let pointerX: number | null = null
+    let pointerY: number | null = null
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
     resolveAll(shapes, 8)
@@ -436,7 +505,11 @@ export function Backdrop() {
       }
       const dt = Math.min(0.04, (now - last) / 1000)
       last = now
-      step(shapes, bands, dt, width, window.scrollY, height)
+      const pointer =
+        pointerX === null || pointerY === null
+          ? null
+          : {x: pointerX, y: pointerY + window.scrollY}
+      step(shapes, bands, dt, width, window.scrollY, height, pointer)
       drawAll()
       raf = requestAnimationFrame(frame)
     }
@@ -447,6 +520,19 @@ export function Backdrop() {
       }
     }
 
+    const onPointerMove = (event: PointerEvent) => {
+      if (event.pointerType === 'touch') {
+        return
+      }
+      pointerX = event.clientX
+      pointerY = event.clientY
+    }
+
+    const onPointerLeave = () => {
+      pointerX = null
+      pointerY = null
+    }
+
     syncSize()
     if (!reduced) {
       raf = requestAnimationFrame(frame)
@@ -454,6 +540,10 @@ export function Backdrop() {
 
     window.addEventListener('scroll', onScroll, {passive: true})
     window.addEventListener('resize', scheduleSync)
+    if (!reduced) {
+      window.addEventListener('pointermove', onPointerMove, {passive: true})
+      document.addEventListener('pointerleave', onPointerLeave)
+    }
 
     return () => {
       cancelAnimationFrame(raf)
@@ -462,6 +552,8 @@ export function Backdrop() {
       }
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', scheduleSync)
+      window.removeEventListener('pointermove', onPointerMove)
+      document.removeEventListener('pointerleave', onPointerLeave)
     }
   }, [])
 
