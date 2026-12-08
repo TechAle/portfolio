@@ -1,4 +1,5 @@
 import {useEffect, useState} from 'react'
+import {Backdrop} from './components/Backdrop'
 import {
   projectLayers,
   projects,
@@ -11,7 +12,6 @@ type Section = {
   number: string
   className: string
   href: string
-  download?: string
 }
 
 const email = 'alessandro.condello.email@gmail.com'
@@ -24,8 +24,6 @@ const sections: Section[] = [
   {id: 'progetti', label: 'Progetti', number: '03', className: 'shape--coral', href: '#progetti'},
   {id: 'contatti', label: 'Contatti', number: '04', className: 'shape--yellow', href: '#contatti'},
 ]
-
-const watchedSections = ['top', 'about', 'progetti', 'contatti'] as const
 
 const layerClass: Record<ProjectLayer, string> = {
   Interfaccia: 'layer--blue',
@@ -50,14 +48,14 @@ function App() {
     const update = () => {
       const line = window.innerHeight * 0.5
       let next: string | null = null
-      for (const id of watchedSections) {
-        const element = document.getElementById(id)
+      for (const section of sections) {
+        const element = document.getElementById(section.id)
         if (!element) {
           continue
         }
         const rect = element.getBoundingClientRect()
         if (rect.top <= line && rect.bottom > line) {
-          next = id
+          next = section.id
           break
         }
       }
@@ -81,6 +79,8 @@ function App() {
 
   return (
     <div className="page">
+      <Backdrop />
+
       <main>
         <section className="hero" id="top">
           <div className="hero-copy">
@@ -134,7 +134,6 @@ function App() {
               <a
                 className={`shape ${section.className}${activeSection === section.id ? ' is-active' : ''}`}
                 href={section.href}
-                download={section.download}
                 aria-current={activeSection === section.id ? 'location' : undefined}
                 key={section.id}
               >

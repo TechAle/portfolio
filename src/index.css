@@ -1,8 +1,8 @@
 :root {
   color-scheme: light;
-  --bg: #f4f7ff;
+  --bg: #f0f5fe;
   --ink: #0b1220;
-  --muted: #5f6b85;
+  --muted: #4f5a71;
   --ink-soft: #5e5872;
   --line: #dbe4f5;
   --blue: #2f6bff;
@@ -35,7 +35,6 @@ body {
   background: var(--bg);
   font-size: 16px;
   line-height: 1.55;
-  overflow-x: hidden;
 }
 
 #root {
@@ -70,6 +69,35 @@ button {
   overflow-x: clip;
 }
 
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.backdrop-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+  opacity: 0.05;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.page > main {
+  position: relative;
+  z-index: 1;
+}
+
 html,
 body {
   overflow-x: clip;
@@ -84,7 +112,6 @@ body {
   max-width: 1440px;
   min-height: 100svh;
   margin: 0 auto;
-  padding: 0;
 }
 
 .hero-copy {
@@ -188,55 +215,6 @@ h1 {
   height: 16px;
 }
 
-.role-switch {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-  margin-top: 36px;
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.2;
-}
-
-.role-switch-label {
-  margin-right: 3px;
-}
-
-.role-pill {
-  padding: 7px 10px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.42);
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 500;
-  line-height: 1;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease,
-    border-color 0.18s ease;
-}
-
-.role-pill:hover {
-  border-color: var(--blue);
-  color: var(--ink);
-}
-
-.role-pill.is-active {
-  border-color: var(--blue);
-  background: var(--blue-strong);
-  color: #fff;
-}
-
-.role-note {
-  min-height: 1.4em;
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: 11px;
-}
-
 .shape-stack {
   position: fixed;
   top: 50%;
@@ -244,7 +222,6 @@ h1 {
   z-index: 20;
   display: grid;
   width: 20vw;
-  height: auto;
   grid-template-rows: repeat(4, calc(12 * var(--u)));
   gap: calc(0.7 * var(--u));
   pointer-events: none;
@@ -263,8 +240,10 @@ h1 {
   padding: calc(1.4 * var(--u)) calc(1.5 * var(--u)) calc(1.4 * var(--u)) 8%;
   background: transparent;
   color: var(--ink);
+  cursor: pointer;
+  pointer-events: auto;
+  text-decoration: none;
   clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%);
-  box-shadow: 0 calc(3 * var(--u)) calc(5 * var(--u)) rgba(16, 44, 104, 0.12);
   transform: rotate(-4deg);
   transition: color 0.3s ease;
 }
@@ -360,11 +339,6 @@ h1 {
   outline-offset: 3px;
 }
 
-.shape.is-dim {
-  opacity: 0.24;
-  filter: saturate(0.55);
-}
-
 .hero-scroll {
   display: flex;
   position: absolute;
@@ -409,12 +383,6 @@ h1 {
   font-size: 12px;
 }
 
-.foot-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 18px;
-}
-
 .foot a:hover {
   color: var(--ink);
 }
@@ -430,12 +398,6 @@ h1 {
 
 .text-link:hover {
   color: var(--blue-strong);
-}
-
-.shape {
-  pointer-events: auto;
-  cursor: pointer;
-  text-decoration: none;
 }
 
 .section {
@@ -487,19 +449,16 @@ h1 {
 }
 
 .portrait-wrap {
+  position: relative;
   flex: 0 1 300px;
   min-width: min(220px, 100%);
   max-width: 300px;
+  padding: 12px;
 }
 
 .about-copy {
   flex: 1 1 360px;
   min-width: 0;
-}
-
-.portrait-wrap {
-  position: relative;
-  padding: 12px;
 }
 
 .portrait-wrap::before {
@@ -953,7 +912,6 @@ h1 {
 }
 
 .contact-mail:hover {
-  color: #fff;
   border-bottom-color: #fff;
 }
 
@@ -966,10 +924,6 @@ h1 {
   margin-top: 30px;
   color: #fff;
   font-size: 11px;
-}
-
-.contact-links a:hover {
-  color: #fff;
 }
 
 .contact-card :focus-visible {
