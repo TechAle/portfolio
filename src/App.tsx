@@ -1,4 +1,4 @@
-import {useState} from 'react'
+import {useEffect, useState} from 'react'
 import {
   projectLayers,
   projects,
@@ -19,18 +19,13 @@ const cvHref = `${import.meta.env.BASE_URL}cv.pdf`
 const photoHref = `${import.meta.env.BASE_URL}photo.jpg`
 
 const sections: Section[] = [
-  {id: 'about', label: 'About', number: '01', className: 'shape--blue', href: '#about'},
-  {id: 'progetti', label: 'Progetti', number: '02', className: 'shape--cyan', href: '#progetti'},
-  {id: 'contatti', label: 'Contatti', number: '03', className: 'shape--coral', href: '#contatti'},
-  {
-    id: 'cv',
-    label: 'CV',
-    number: '04',
-    className: 'shape--yellow',
-    href: cvHref,
-    download: 'Alessandro-Condello-CV.pdf',
-  },
+  {id: 'top', label: 'Home', number: '01', className: 'shape--blue', href: '#top'},
+  {id: 'about', label: 'About', number: '02', className: 'shape--cyan', href: '#about'},
+  {id: 'progetti', label: 'Progetti', number: '03', className: 'shape--coral', href: '#progetti'},
+  {id: 'contatti', label: 'Contatti', number: '04', className: 'shape--yellow', href: '#contatti'},
 ]
+
+const watchedSections = ['top', 'about', 'progetti', 'contatti'] as const
 
 const layerClass: Record<ProjectLayer, string> = {
   Interfaccia: 'layer--blue',
@@ -49,6 +44,35 @@ function PlaneIcon() {
 
 function App() {
   const [activeLayer, setActiveLayer] = useState<ProjectLayer | 'Tutti'>('Tutti')
+  const [activeSection, setActiveSection] = useState<string | null>(null)
+
+  useEffect(() => {
+    const update = () => {
+      const line = window.innerHeight * 0.5
+      let next: string | null = null
+      for (const id of watchedSections) {
+        const element = document.getElementById(id)
+        if (!element) {
+          continue
+        }
+        const rect = element.getBoundingClientRect()
+        if (rect.top <= line && rect.bottom > line) {
+          next = id
+          break
+        }
+      }
+      setActiveSection(current => (current === next ? current : next))
+    }
+    update()
+    window.addEventListener('scroll', update, {passive: true})
+    window.addEventListener('resize', update)
+    document.addEventListener('visibilitychange', update)
+    return () => {
+      window.removeEventListener('scroll', update)
+      window.removeEventListener('resize', update)
+      document.removeEventListener('visibilitychange', update)
+    }
+  }, [])
 
   const matchingProjects =
     activeLayer === 'Tutti'
@@ -87,6 +111,13 @@ function App() {
               <a className="text-link" href="#progetti">
                 Vedi i progetti →
               </a>
+              <a
+                className="text-link"
+                href={cvHref}
+                download="Alessandro-Condello-CV.pdf"
+              >
+                Scarica CV ↓
+              </a>
             </div>
           </div>
 
@@ -101,9 +132,10 @@ function App() {
           <div className="shape-stack">
             {sections.map(section => (
               <a
-                className={`shape ${section.className}`}
+                className={`shape ${section.className}${activeSection === section.id ? ' is-active' : ''}`}
                 href={section.href}
                 download={section.download}
+                aria-current={activeSection === section.id ? 'location' : undefined}
                 key={section.id}
               >
                 <span>{section.number}</span>
