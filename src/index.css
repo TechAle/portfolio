@@ -68,6 +68,11 @@ button {
   overflow-x: clip;
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
 .hero {
   position: relative;
   display: flex;
@@ -84,7 +89,7 @@ button {
   position: relative;
   z-index: 2;
   width: 100%;
-  padding: calc(6 * var(--u)) 19vw calc(8 * var(--u)) calc(3.5 * var(--u));
+  padding: calc(6 * var(--u)) calc(20vw - 2.5 * var(--u)) calc(8 * var(--u)) calc(3.5 * var(--u));
 }
 
 .hey {
@@ -231,9 +236,10 @@ h1 {
 }
 
 .shape-stack {
-  position: absolute;
+  position: fixed;
   top: 50%;
   right: calc(-2.5 * var(--u));
+  z-index: 20;
   display: grid;
   width: 20vw;
   height: auto;
@@ -356,7 +362,7 @@ h1 {
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: calc(1.2vw + 1.4vh) calc(2.4vw + 1vh) calc(1.4vw + 2vh);
+  padding: calc(1.2vw + 1.4vh) calc(20vw - 2.5 * var(--u)) calc(1.4vw + 2vh) calc(2.4vw + 1vh);
   color: var(--muted);
   font-size: 12px;
 }
@@ -398,7 +404,7 @@ h1 {
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
-  padding: calc(3vw + 4.2vh) calc(2.4vw + 1vh);
+  padding: calc(3vw + 4.2vh) calc(20vw - 2.5 * var(--u)) calc(3vw + 4.2vh) calc(2.4vw + 1vh);
   border-top: 1px solid var(--line);
   scroll-margin-top: 24px;
 }
