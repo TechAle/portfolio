@@ -1,10 +1,6 @@
 import {useEffect, useState} from 'react'
 import {Backdrop} from './components/Backdrop'
-import {
-  projectLayers,
-  projects,
-  type ProjectLayer,
-} from './data/projects'
+import {fetchProjects, type Project} from './data/projects'
 
 type Section = {
   id: string
@@ -25,12 +21,20 @@ const sections: Section[] = [
   {id: 'contatti', label: 'Contatti', number: '04', className: 'shape--yellow', href: '#contatti'},
 ]
 
-const layerClass: Record<ProjectLayer, string> = {
-  Interfaccia: 'layer--blue',
-  API: 'layer--cyan',
-  Runtime: 'layer--coral',
-  Dati: 'layer--yellow',
+const projectTones = ['peach', 'lavender', 'mint', 'butter'] as const
+
+const typeLabels: Record<string, string> = {
+  api: 'API',
+  backend: 'Backend',
+  devops: 'DevOps',
+  frontend: 'Frontend',
+  fullstack: 'Full-stack',
+  game: 'Game',
+  mobile: 'Mobile',
+  tool: 'Tool',
 }
+
+const typeLabel = (type: string) => typeLabels[type.toLowerCase()] ?? type
 
 function PlaneIcon() {
   return (
@@ -41,7 +45,10 @@ function PlaneIcon() {
 }
 
 function App() {
-  const [activeLayer, setActiveLayer] = useState<ProjectLayer | 'Tutti'>('Tutti')
+  const [projects, setProjects] = useState<Project[]>([])
+  const [projectsError, setProjectsError] = useState(false)
+  const [activeType, setActiveType] = useState<string | null>(null)
+  const [activeStack, setActiveStack] = useState<string | null>(null)
   const [activeSection, setActiveSection] = useState<string | null>(null)
 
   useEffect(() => {
@@ -72,10 +79,53 @@ function App() {
     }
   }, [])
 
-  const matchingProjects =
-    activeLayer === 'Tutti'
-      ? projects.length
-      : projects.filter(project => project.layers.includes(activeLayer)).length
+  useEffect(() => {
+    const items = Array.from(document.querySelectorAll<HTMLElement>('.timeline-item h3'))
+    const update = () => {
+      for (const item of items) {
+        const role = item.querySelector('.timeline-role')
+        const org = item.querySelector('.timeline-org')
+        if (!role || !org) {
+          continue
+        }
+        const lines = role.getClientRects()
+        const lastLineTop = lines[lines.length - 1].top
+        const wrapped = org.getBoundingClientRect().top > lastLineTop + 2
+        item.classList.toggle('is-wrapped', wrapped)
+      }
+    }
+    update()
+    const observer = new ResizeObserver(update)
+    for (const item of items) {
+      observer.observe(item)
+    }
+    document.fonts.ready.then(update)
+    return () => observer.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchProjects(controller.signal)
+      .then(setProjects)
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setProjectsError(true)
+        }
+      })
+    return () => controller.abort()
+  }, [])
+
+  const types = [...new Set(projects.flatMap(project => project.types))].sort((a, b) =>
+    a.localeCompare(b),
+  )
+  const stacks = [...new Set(projects.flatMap(project => project.stack))].sort((a, b) =>
+    a.localeCompare(b),
+  )
+  const visibleProjects = projects.filter(
+    project =>
+      (activeType === null || project.types.includes(activeType)) &&
+      (activeStack === null || project.stack.includes(activeStack)),
+  )
 
   return (
     <div className="page">
@@ -166,30 +216,52 @@ function App() {
 
               <div className="timeline">
                 <div className="timeline-item">
-                  <span className="timeline-year">2026</span>
+                  <span className="timeline-year">2026 · 3 mesi</span>
                   <div>
-                    <h3>Software Developer Intern · RFI</h3>
+                    <h3>
+                      <span className="timeline-role">Tirocinante sviluppatore</span>{' '}
+                      <span className="timeline-sep">·</span>{' '}
+                      <span className="timeline-org">Rete Ferroviaria Italiana</span>
+                    </h3>
                     <p>
                       Piattaforma safety-critical per la validazione di software
-                      ferroviario: FastAPI, SQLite, concorrenza e import ZIP/Excel.
+                      ferroviario. Import di archivi ZIP con Excel e CSV,
+                      validazione e controllo di integrità, API REST in FastAPI
+                      su SQLite, richieste gestite in concorrenza.
                     </p>
                   </div>
                 </div>
                 <div className="timeline-item">
-                  <span className="timeline-year">2021–26</span>
+                  <span className="timeline-year">2021–2026</span>
                   <div>
-                    <h3>Laurea triennale in Informatica · Milano-Bicocca</h3>
+                    <h3>
+                      <span className="timeline-role">Laurea triennale in Informatica</span>{' '}
+                      <span className="timeline-sep">·</span>{' '}
+                      <span className="timeline-org">Università di Milano-Bicocca</span>
+                    </h3>
                     <p>
-                      93/110. Tesi: Continuous Integration Pipeline for
-                      Cyber-Physical Systems.
+                      93/110 · Tesi:{' '}
+                      <a
+                        className="timeline-link"
+                        href="https://github.com/TechAle/universita/blob/main/src/universita/tesi/Condello_Alessandro_Rel-Fin_LT_31-10-26.pdf"
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Continuous Integration Pipeline for Cyber-Physical
+                        Systems
+                      </a>
                     </p>
                   </div>
                 </div>
                 <div className="timeline-item">
-                  <span className="timeline-year">2016–21</span>
+                  <span className="timeline-year">2016–2021</span>
                   <div>
-                    <h3>Diploma ITT Informatica e Telecomunicazioni</h3>
-                    <p>ITT “G. Fauser”, Novara · 100/100.</p>
+                    <h3>
+                      <span className="timeline-role">Diploma in Informatica e Telecomunicazioni</span>{' '}
+                      <span className="timeline-sep">·</span>{' '}
+                      <span className="timeline-org">ITT “G. Fauser”, Novara</span>
+                    </h3>
+                    <p>100/100</p>
                   </div>
                 </div>
               </div>
@@ -232,85 +304,130 @@ function App() {
                 Progetti<span>.</span>
               </h2>
               <p>
-                Quattro progetti scelti per mostrare profondità, ampiezza e
-                contesti diversi. Filtra per layer per vedere cosa cambia.
+                Progetti scelti per mostrare profondità, ampiezza e contesti
+                diversi. Filtra per tipo e stack per vedere cosa cambia.
               </p>
             </div>
             <span className="project-count">
-              {matchingProjects} {matchingProjects === 1 ? 'progetto' : 'progetti'}
+              {visibleProjects.length} {visibleProjects.length === 1 ? 'progetto' : 'progetti'}
             </span>
           </div>
 
-          <div className="filters" role="group" aria-label="Filtra i progetti per layer">
-            <button
-              className={`filter-pill${activeLayer === 'Tutti' ? ' is-active' : ''}`}
-              type="button"
-              aria-pressed={activeLayer === 'Tutti'}
-              onClick={() => setActiveLayer('Tutti')}
-            >
-              Tutti
-            </button>
-            {projectLayers.map(layer => (
-              <button
-                className={`filter-pill ${layerClass[layer]}${activeLayer === layer ? ' is-active' : ''}`}
-                key={layer}
-                type="button"
-                aria-pressed={activeLayer === layer}
-                onClick={() => setActiveLayer(layer)}
-              >
-                {layer}
-              </button>
-            ))}
+          <div className="filters">
+            <div className="filter-group" role="group" aria-label="Filtra i progetti per tipo">
+              <span className="filter-label">Tipo</span>
+              <div className="filter-pills">
+                <button
+                  className={`filter-pill${activeType === null ? ' is-active' : ''}`}
+                  type="button"
+                  aria-pressed={activeType === null}
+                  onClick={() => setActiveType(null)}
+                >
+                  Tutti
+                </button>
+                {types.map(type => (
+                  <button
+                    className={`filter-pill${activeType === type ? ' is-active' : ''}`}
+                    key={type}
+                    type="button"
+                    aria-pressed={activeType === type}
+                    onClick={() => setActiveType(type)}
+                  >
+                    {typeLabel(type)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="filter-group" role="group" aria-label="Filtra i progetti per stack">
+              <span className="filter-label">Stack</span>
+              <div className="filter-pills">
+                <button
+                  className={`filter-pill${activeStack === null ? ' is-active' : ''}`}
+                  type="button"
+                  aria-pressed={activeStack === null}
+                  onClick={() => setActiveStack(null)}
+                >
+                  Tutti
+                </button>
+                {stacks.map(stack => (
+                  <button
+                    className={`filter-pill${activeStack === stack ? ' is-active' : ''}`}
+                    key={stack}
+                    type="button"
+                    aria-pressed={activeStack === stack}
+                    onClick={() => setActiveStack(stack)}
+                  >
+                    {stack}
+                  </button>
+                ))}
+              </div>
+            </div>
           </div>
 
-          <div className="projects-grid">
-            {projects.map((project, index) => {
-              const dimmed =
-                activeLayer !== 'Tutti' && !project.layers.includes(activeLayer)
-              return (
-                <article
-                  className={`project tone--${project.tone}${dimmed ? ' is-dim' : ''}`}
-                  key={project.id}
-                >
-                  <div className="project-top">
-                    <span className="project-index">
-                      {String(index + 1).padStart(2, '0')} / {project.title}
-                    </span>
-                    <span className="project-tag">{project.tag}</span>
-                    <a
-                      className="project-link"
-                      href={project.href}
-                      target="_blank"
-                      rel="noreferrer"
-                      aria-label={`Apri ${project.title} su GitHub`}
-                    >
-                      ↗
-                    </a>
-                  </div>
-                  <h3>{project.title}</h3>
-                  <p className="project-subtitle">{project.subtitle}</p>
-                  <p className="project-description">{project.description}</p>
-                  <div className="project-layers">
-                    {project.layers.map(layer => (
-                      <button
-                        className={`layer-tag ${layerClass[layer]}${activeLayer === layer ? ' is-active' : ''}`}
-                        key={layer}
-                        type="button"
-                        aria-pressed={activeLayer === layer}
-                        onClick={() => setActiveLayer(layer)}
+          {projectsError ? (
+            <p className="projects-state">Impossibile caricare i progetti.</p>
+          ) : projects.length === 0 ? (
+            <p className="projects-state">Caricamento progetti…</p>
+          ) : (
+            <div className="projects-grid">
+              {projects.map((project, index) => {
+                if (!visibleProjects.includes(project)) {
+                  return null
+                }
+                const tone = projectTones[index % projectTones.length]
+                return (
+                  <article className={`project tone--${tone}`} key={project.id}>
+                    <span className="project-rhombus" aria-hidden="true" />
+                    <div className="project-top">
+                      <span className="project-index">
+                        {String(index + 1).padStart(2, '0')} / {project.name}
+                      </span>
+                      {project.languages.length > 0 ? (
+                        <span className="project-languages">
+                          {project.languages.map(language => (
+                            <span className="project-tag" key={language}>
+                              {language}
+                            </span>
+                          ))}
+                        </span>
+                      ) : null}
+                      <a
+                        className="project-link"
+                        href={project.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`Apri ${project.name} su GitHub`}
                       >
-                        {layer}
-                      </button>
-                    ))}
-                  </div>
-                  <div className="project-foot">
-                    <span>{project.stack.join(' · ')}</span>
-                    <span>{project.metric ?? project.meta}</span>
-                  </div>
-                </article>
-              )
-            })}
-          </div>
+                        ↗
+                      </a>
+                    </div>
+                    <h3>{project.name}</h3>
+                    <p className="project-subtitle">{project.tagline}</p>
+                    <p className="project-description">{project.description}</p>
+                    <div className="project-tags">
+                      {project.types.map(type => (
+                        <button
+                          className={`tag-chip${activeType === type ? ' is-active' : ''}`}
+                          key={type}
+                          type="button"
+                          aria-pressed={activeType === type}
+                          onClick={() =>
+                            setActiveType(current => (current === type ? null : type))
+                          }
+                        >
+                          {typeLabel(type)}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="project-foot">
+                      <span className="project-stack">{project.stack.join(' · ')}</span>
+                      <span className="project-highlight">{project.highlight}</span>
+                    </div>
+                  </article>
+                )
+              })}
+            </div>
+          )}
 
           <a
             className="archive-link"
