@@ -31,7 +31,7 @@ type ProjectsResponse = {
 }
 
 export async function fetchProjects(signal?: AbortSignal): Promise<Project[]> {
-  const response = await fetch(projectsUrl, {signal})
+  const response = await fetch(projectsUrl, {signal, cache: 'no-cache'})
   if (!response.ok) {
     throw new Error(`Projects request failed: ${response.status}`)
   }

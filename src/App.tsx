@@ -134,11 +134,13 @@ function App() {
         dialog.showModal()
         dialog.querySelector<HTMLElement>('.dialog-scroll')?.focus()
       }
+      document.documentElement.style.overflow = 'hidden'
       document.body.style.overflow = 'hidden'
     } else {
       if (dialog.open) {
         dialog.close()
       }
+      document.documentElement.style.overflow = ''
       document.body.style.overflow = ''
     }
   }, [openProject])
