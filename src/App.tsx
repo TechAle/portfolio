@@ -1,5 +1,6 @@
-import {useEffect, useState} from 'react'
+import {useEffect, useRef, useState} from 'react'
 import {Backdrop} from './components/Backdrop'
+import {Markdown} from './components/Markdown'
 import {fetchProjects, type Project} from './data/projects'
 
 type Section = {
@@ -47,6 +48,8 @@ function PlaneIcon() {
 function App() {
   const [projects, setProjects] = useState<Project[]>([])
   const [projectsError, setProjectsError] = useState(false)
+  const [openProject, setOpenProject] = useState<Project | null>(null)
+  const dialogRef = useRef<HTMLDialogElement>(null)
   const [activeType, setActiveType] = useState<string | null>(null)
   const [activeStack, setActiveStack] = useState<string | null>(null)
   const [activeSection, setActiveSection] = useState<string | null>(null)
@@ -121,6 +124,25 @@ function App() {
   const stacks = [...new Set(projects.flatMap(project => project.stack))].sort((a, b) =>
     a.localeCompare(b),
   )
+  useEffect(() => {
+    const dialog = dialogRef.current
+    if (!dialog) {
+      return
+    }
+    if (openProject) {
+      if (!dialog.open) {
+        dialog.showModal()
+        dialog.querySelector<HTMLElement>('.dialog-scroll')?.focus()
+      }
+      document.body.style.overflow = 'hidden'
+    } else {
+      if (dialog.open) {
+        dialog.close()
+      }
+      document.body.style.overflow = ''
+    }
+  }, [openProject])
+
   const visibleProjects = projects.filter(
     project =>
       (activeType === null || project.types.includes(activeType)) &&
@@ -382,24 +404,26 @@ function App() {
                       <span className="project-index">
                         {String(index + 1).padStart(2, '0')} / {project.name}
                       </span>
-                      {project.languages.length > 0 ? (
-                        <span className="project-languages">
-                          {project.languages.map(language => (
-                            <span className="project-tag" key={language}>
-                              {language}
-                            </span>
-                          ))}
-                        </span>
-                      ) : null}
-                      <a
-                        className="project-link"
-                        href={project.url}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Apri ${project.name} su GitHub`}
-                      >
-                        ↗
-                      </a>
+                      <div className="project-actions">
+                        {project.languages.length > 0 ? (
+                          <span className="project-languages">
+                            {project.languages.map(language => (
+                              <span className="project-tag" key={language}>
+                                {language}
+                              </span>
+                            ))}
+                          </span>
+                        ) : null}
+                        <button
+                          className="project-link"
+                          type="button"
+                          aria-label={`Apri i dettagli di ${project.name}`}
+                          aria-haspopup="dialog"
+                          onClick={() => setOpenProject(project)}
+                        >
+                          Dettagli <span aria-hidden="true">↗</span>
+                        </button>
+                      </div>
                     </div>
                     <h3>{project.name}</h3>
                     <p className="project-subtitle">{project.tagline}</p>
@@ -473,6 +497,73 @@ function App() {
         <span>Alessandro Condello · 2026</span>
         <a href="#top">Torna su ↑</a>
       </footer>
+
+      <dialog
+        ref={dialogRef}
+        className="project-dialog"
+        aria-labelledby="project-dialog-title"
+        onClose={() => setOpenProject(null)}
+        onClick={event => {
+          if (event.target === event.currentTarget) {
+            dialogRef.current?.close()
+          }
+        }}
+      >
+        {openProject ? (
+          <div className="dialog-shell">
+            <header className="dialog-head">
+              <p className="dialog-eyebrow">{openProject.languages.join(' · ')}</p>
+              <button
+                className="dialog-close"
+                type="button"
+                aria-label="Chiudi"
+                onClick={() => dialogRef.current?.close()}
+              >
+                ×
+              </button>
+            </header>
+            <div className="dialog-scroll" tabIndex={-1}>
+              <h2 id="project-dialog-title">{openProject.name}</h2>
+              <p className="dialog-tagline">{openProject.tagline}</p>
+              <p className="dialog-description">{openProject.description}</p>
+              <div className="dialog-meta">
+                <div className="dialog-tags">
+                  <span className="dialog-label">Tipo</span>
+                  {openProject.types.map(type => (
+                    <span className="stack-chip" key={type}>
+                      {typeLabel(type)}
+                    </span>
+                  ))}
+                </div>
+                <div className="dialog-tags">
+                  <span className="dialog-label">Stack</span>
+                  {openProject.stack.map(tech => (
+                    <span className="stack-chip" key={tech}>
+                      {tech}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <a
+                className="dialog-github"
+                href={openProject.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Apri su GitHub ↗
+              </a>
+              <div className="dialog-sections">
+                {openProject.sections.map(section => (
+                  <section className="dialog-section" key={section.id}>
+                    <h3>{section.title}</h3>
+                    <Markdown text={section.markdown} />
+                  </section>
+                ))}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
     </div>
   )
 }

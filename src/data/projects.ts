@@ -1,5 +1,11 @@
 const projectsUrl = 'https://raspale.duckdns.org/projects'
 
+export type ProjectSection = {
+  id: string
+  title: string
+  markdown: string
+}
+
 export type Project = {
   id: string
   name: string
@@ -12,6 +18,7 @@ export type Project = {
   status: string
   url: string
   languages: string[]
+  sections: ProjectSection[]
 }
 
 type ApiProject = Omit<Project, 'languages'> & {

@@ -744,13 +744,22 @@ h1 {
   white-space: nowrap;
 }
 
+.project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px 12px;
+  min-width: 0;
+  margin-left: auto;
+}
+
 .project-languages {
   display: flex;
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
   min-width: 0;
-  margin-left: auto;
 }
 
 .project-tag {
@@ -764,14 +773,19 @@ h1 {
 }
 
 .project-link {
+  padding: 0;
   color: var(--ink);
-  font-size: 20px;
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 1;
-  transition: transform 0.18s ease;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.18s ease;
 }
 
 .project-link:hover {
-  transform: translate(3px, -3px);
+  color: var(--blue-strong);
 }
 
 .project h3 {
@@ -953,6 +967,189 @@ h1 {
 
 .contact-card :focus-visible {
   outline-color: #fff;
+}
+
+.project-dialog {
+  width: min(880px, calc(100vw - 32px));
+  max-height: min(86svh, 900px);
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 40px 90px rgba(11, 18, 32, 0.28);
+  overflow: hidden;
+}
+
+.project-dialog::backdrop {
+  background: rgba(11, 18, 32, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.dialog-shell {
+  display: flex;
+  max-height: min(86svh, 900px);
+  flex-direction: column;
+}
+
+.dialog-head {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dialog-close {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.dialog-close:hover {
+  background: #fff;
+}
+
+.dialog-scroll {
+  padding: calc(1.4vw + 2.2vh) calc(2vw + 2vh);
+  overflow-y: auto;
+}
+
+.dialog-scroll:focus {
+  outline: none;
+}
+
+.dialog-scroll h2 {
+  margin: 0 0 4px;
+  font-family: var(--display);
+  font-size: clamp(30px, 4vw, 52px);
+  font-weight: 800;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+
+.dialog-tagline {
+  margin: 0 0 18px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.dialog-description {
+  max-width: 640px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.dialog-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.dialog-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dialog-label {
+  min-width: 44px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dialog-section {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.dialog-section h3 {
+  margin: 0 0 8px;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.dialog-section p,
+.dialog-section ul {
+  margin: 0 0 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.dialog-section ul {
+  padding-left: 20px;
+}
+
+.dialog-section li {
+  margin-bottom: 6px;
+}
+
+.dialog-section strong {
+  color: var(--ink);
+}
+
+.dialog-section code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: rgba(11, 18, 32, 0.06);
+  font-family: ui-monospace, monospace;
+  font-size: 0.88em;
+}
+
+.md-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+  margin: 0 0 16px;
+}
+
+.md-gallery img,
+.md-inline-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.dialog-github {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.dialog-github:hover {
+  color: var(--blue-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
