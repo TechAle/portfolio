@@ -99,9 +99,8 @@ function App() {
               </span>
             </p>
             <p className="lead">
-              Costruisco sistemi dal runtime all’interfaccia. Backend, API e
-              client: mi piace capire il sistema intero, non solo il pezzo che
-              si vede.
+              Costruisco backend, API, client e automazione: dal database
+              all’interfaccia.
             </p>
             <div className="actions">
               <a className="btn" href={`mailto:${email}`}>
@@ -123,7 +122,6 @@ function App() {
 
           <a className="hero-scroll" href="#about">
             <span>Scorri</span>
-            <i aria-hidden="true" />
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
               <path d="M12 4v16M6 14l6 6 6-6" />
             </svg>
@@ -155,15 +153,15 @@ function App() {
                 About<span>.</span>
               </h2>
               <p>
-                Neolaureato in Informatica all’Università di Milano-Bicocca. Ho
-                lavorato su una piattaforma per la validazione di software
-                safety-critical in RFI e nel tempo libero costruisco sistemi
-                personali, client open source e piccoli strumenti.
+                Neolaureato in Informatica all’Università di Milano-Bicocca. In
+                RFI ho lavorato su una piattaforma per la validazione di
+                software safety-critical: import dei dati, sequenze di test e
+                richieste in concorrenza.
               </p>
               <p>
-                Mi interessa la parte invisibile — API, concorrenza,
-                persistenza, deploy — ma anche che il risultato finale sia
-                chiaro, veloce e piacevole da usare.
+                Mi interessano le fondamenta: API, concorrenza, persistenza,
+                deploy, automazione e sicurezza. Ma giudico un progetto
+                dall’uso: se è lento, confuso o poco sicuro, non è finito.
               </p>
 
               <div className="timeline">
