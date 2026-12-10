@@ -7,9 +7,9 @@ stack:
   - React
   - TypeScript
   - Vite
-languages: [TypeScript, CSS]
+languages: [TypeScript]
 types: [frontend]
-priority: 4
+priority: 2
 status: active
 ---
 
