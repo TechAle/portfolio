@@ -1,7 +1,7 @@
 ---
 name: Portfolio
 tagline: Il sito che stai guardando
-description: Sito personale in React e TypeScript, una pagina sola, con i progetti caricati a runtime da un'API mia e i contenuti che arrivano dai repository invece che da un database.
+description: Sito personale in React e TypeScript, una pagina sola, con i progetti caricati quando la pagina si apre da un'API mia e i contenuti che arrivano dai repository invece che da un database.
 highlight: React 19 · deploy automatico
 stack:
   - React
@@ -51,6 +51,6 @@ Lo sfondo è un canvas 2D ridimensionato in base alla densità dello schermo, co
 
 ## Stato e limiti
 
-Il sito è online su GitHub Pages ed è la pagina che stai leggendo. Dipende dall'API del home server: se il server è spento, i progetti non si caricano e la pagina mostra un errore invece di una lista vuota.
+Il sito è online su GitHub Pages ed è la pagina che stai leggendo. Dipende dall'API del home server: se il server è spento, la pagina carica un backup dei progetti sempre disponibile nel portfolio.
 
 I limiti: è solo in italiano, non c'è una versione inglese, e i contenuti possono arrivare solo dai repository che il server conosce. Non c'è un pannello di amministrazione, e non serve: per cambiare un testo si fa un commit.
