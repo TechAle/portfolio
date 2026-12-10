@@ -39,7 +39,7 @@ I dati arrivano da `fetchProjects`, che chiama l'API del home server con `cache:
 
 Il markdown delle schede è interpretato da un parser scritto a mano: riconosce grassetto, codice inline, liste, immagini singole e blocchi di immagini, che diventano una galleria. Non serve una libreria perché il formato è mio e deve accettare solo quello che decido io.
 
-Lo sfondo è un canvas 2D ridimensionato in base alla densità dello schermo, con forme a parallelogramma distribuite per sezione; la velocità dipende dalla sezione visibile e il puntatore le respinge. Se `prefers-reduced-motion` è attivo, il ciclo di animazione non parte.
+Lo sfondo è un canvas 2D ridimensionato in base alla densità dello schermo, con forme a parallelogramma distribuite per sezione; la velocità dipende dalla sezione visibile e il puntatore le respinge. Se il sistema chiede meno animazioni, il ciclo non parte.
 
 ## Scelte tecniche
 
