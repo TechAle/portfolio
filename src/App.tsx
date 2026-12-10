@@ -24,18 +24,29 @@ const sections: Section[] = [
 
 const projectTones = ['peach', 'lavender', 'mint', 'butter'] as const
 
-const typeLabels: Record<string, string> = {
-  api: 'API',
-  backend: 'Backend',
-  devops: 'DevOps',
-  frontend: 'Frontend',
-  fullstack: 'Full-stack',
-  game: 'Game',
-  mobile: 'Mobile',
-  tool: 'Tool',
+function typeLabel(type: string): string {
+  let wordStart = true
+  return type
+    .split(/([/\s-]+)/)
+    .map(part => {
+      if (!part) {
+        return part
+      }
+      if (/^[/\s-]+$/.test(part)) {
+        wordStart = /[/\s]/.test(part)
+        return part
+      }
+      const label =
+        part.length <= 3
+          ? part.toUpperCase()
+          : wordStart
+            ? part.charAt(0).toUpperCase() + part.slice(1)
+            : part
+      wordStart = false
+      return label
+    })
+    .join('')
 }
-
-const typeLabel = (type: string) => typeLabels[type.toLowerCase()] ?? type
 
 function PlaneIcon() {
   return (
