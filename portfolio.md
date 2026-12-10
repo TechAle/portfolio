@@ -33,7 +33,7 @@ Progetto personale, interamente mio: design, codice, contenuti e deploy.
 
 ## Architettura
 
-React 19 con TypeScript e Vite, senza librerie di interfaccia e senza framework CSS: gli stili sono CSS scritto a mano, circa 1.100 righe, con due font variabili self-hosted.
+React 19 con TypeScript e Vite, senza librerie di interfaccia e senza framework CSS: gli stili sono CSS scritto a mano, con due font variabili self-hosted.
 
 I dati arrivano da `fetchProjects`, che chiama l'API del home server con `cache: 'no-cache'` e ordina i risultati per priorità. La finestra del progetto usa l'elemento nativo `<dialog>`, quindi il focus e la chiusura con Esc funzionano senza codice aggiuntivo.
 
