@@ -2,7 +2,7 @@
 name: Portfolio
 tagline: Il sito che stai guardando
 description: Sito personale in React e TypeScript, una pagina sola, con i progetti caricati a runtime da un'API mia e i contenuti che arrivano dai repository invece che da un database.
-highlight: React 19 · API propria · deploy automatico
+highlight: React 19 · deploy automatico
 stack:
   - React
   - TypeScript
