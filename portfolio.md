@@ -37,14 +37,14 @@ React 19 con TypeScript e Vite, senza librerie di interfaccia e senza framework 
 
 I dati arrivano da `fetchProjects`, che chiama l'API del home server con `cache: 'no-cache'` e ordina i risultati per priorità. La finestra del progetto usa l'elemento nativo `<dialog>`, quindi il focus e la chiusura con Esc funzionano senza codice aggiuntivo.
 
-Il markdown delle schede è interpretato da un parser scritto a mano, ottanta righe: riconosce grassetto, codice inline, liste, immagini singole e blocchi di immagini, che diventano una galleria. Non serve una libreria perché il formato è mio e deve accettare solo quello che decido io.
+Il markdown delle schede è interpretato da un parser scritto a mano: riconosce grassetto, codice inline, liste, immagini singole e blocchi di immagini, che diventano una galleria. Non serve una libreria perché il formato è mio e deve accettare solo quello che decido io.
 
 Lo sfondo è un canvas 2D ridimensionato in base alla densità dello schermo, con forme a parallelogramma distribuite per sezione; la velocità dipende dalla sezione visibile e il puntatore le respinge. Se `prefers-reduced-motion` è attivo, il ciclo di animazione non parte.
 
 ## Scelte tecniche
 
 - **Contenuti nei repository, non nel sito**: un progetto nuovo è un file nuovo, e il portfolio lo vede alla sincronizzazione successiva. Nessun CMS da mantenere.
-- **Parser markdown scritto a mano**: ottanta righe contro una dipendenza, e la certezza che il contenuto non possa iniettare HTML arbitrario.
+- **Parser markdown scritto a mano**: poche righe contro una dipendenza, e la certezza che il contenuto non possa iniettare HTML arbitrario.
 - **`<dialog>` nativo invece di una modale costruita a mano**: gestione del focus, blocco dello scroll e tasto Esc arrivano dal browser.
 - **Canvas invece di immagini o video di sfondo**: un solo elemento, nessun asset da scaricare, e il movimento si adatta alla sezione.
 - **Deploy automatico su GitHub Pages**: ogni push su `main` compila e pubblica, quindi il sito non può restare indietro rispetto al codice.
