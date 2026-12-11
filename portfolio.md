@@ -11,6 +11,7 @@ languages: [TypeScript]
 types: [frontend]
 priority: 2
 status: active
+start_date: 2026-12
 ---
 
 ## Contesto
