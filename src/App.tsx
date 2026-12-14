@@ -76,6 +76,23 @@ function typeLabel(type: string): string {
     .join('')
 }
 
+async function copyToClipboard(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text)
+    return true
+  } catch {
+    const textarea = document.createElement('textarea')
+    textarea.value = text
+    textarea.style.position = 'fixed'
+    textarea.style.opacity = '0'
+    document.body.appendChild(textarea)
+    textarea.select()
+    const copied = document.execCommand('copy')
+    textarea.remove()
+    return copied
+  }
+}
+
 function PlaneIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -91,6 +108,7 @@ function App() {
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>(null)
   const [activeSection, setActiveSection] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   useEffect(() => {
     const update = () => {
@@ -143,6 +161,14 @@ function App() {
     document.fonts.ready.then(update)
     return () => observer.disconnect()
   }, [])
+
+  useEffect(() => {
+    if (!copied) {
+      return
+    }
+    const timer = window.setTimeout(() => setCopied(false), 2200)
+    return () => window.clearTimeout(timer)
+  }, [copied])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -209,6 +235,12 @@ function App() {
     activeFilter?.kind === 'type' && activeFilter.value === type
   const isTechActive = (tech: string) =>
     activeFilter?.kind === 'stack' && activeFilter.value === tech
+
+  const copyEmail = async () => {
+    if (await copyToClipboard(email)) {
+      setCopied(true)
+    }
+  }
 
   return (
     <div className="page">
@@ -550,12 +582,24 @@ function App() {
           <div className="contact-card">
             <h2>Parliamo.</h2>
             <p>
-              Cerco un ruolo backend o full-stack. Scrivimi: rispondo
+              Cerco un ruolo da sviluppatore, dove poter lavorare su backend,
+              full-stack, automazione e data analysis. Scrivimi: rispondo
               volentieri.
             </p>
-            <a className="contact-mail" href={`mailto:${email}`}>
-              {email}
-            </a>
+            <div className="contact-mail-row">
+              <a
+                className="contact-mail"
+                href={`mailto:${email}`}
+                onClick={() => {
+                  void copyEmail()
+                }}
+              >
+                {email}
+              </a>
+              <button className="contact-copy" type="button" onClick={copyEmail}>
+                {copied ? 'Copiato' : 'Copia'}
+              </button>
+            </div>
             <div className="contact-links">
               <a href="https://github.com/TechAle" target="_blank" rel="noreferrer">
                 GitHub ↗
@@ -570,7 +614,7 @@ function App() {
               <a href={cvHref} download="Alessandro-Condello-CV.pdf">
                 CV PDF ↗
               </a>
-              <span>Cameri (NO) · Milano · remoto</span>
+              <span>Cameri (NO) · Milano · Torino · remoto · disponibile per trasferte</span>
             </div>
           </div>
         </section>
