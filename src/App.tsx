@@ -11,6 +11,8 @@ type Section = {
   href: string
 }
 
+type ActiveFilter = {kind: 'type' | 'stack'; value: string} | null
+
 const email = 'alessandro.condello.email@gmail.com'
 const cvHref = `${import.meta.env.BASE_URL}cv.pdf`
 const photoHref = `${import.meta.env.BASE_URL}photo.jpg`
@@ -23,6 +25,32 @@ const sections: Section[] = [
 ]
 
 const projectTones = ['peach', 'lavender', 'mint', 'butter'] as const
+
+const months = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
+
+function monthLabel(value: string): string | null {
+  const match = value.match(/^(\d{4})-(\d{2})$/)
+  if (!match) {
+    return null
+  }
+  const month = months[Number(match[2]) - 1]
+  return month ? `${month} ${match[1]}` : null
+}
+
+function projectPeriod(project: Project): string | null {
+  const start = project.start_date ? monthLabel(project.start_date) : null
+  const end = project.end_date ? monthLabel(project.end_date) : null
+  if (start && end) {
+    return start === end ? start : `${start} – ${end}`
+  }
+  if (start) {
+    return `dal ${start}`
+  }
+  if (end) {
+    return `fino a ${end}`
+  }
+  return null
+}
 
 function typeLabel(type: string): string {
   let wordStart = true
@@ -61,8 +89,7 @@ function App() {
   const [projectsError, setProjectsError] = useState(false)
   const [openProject, setOpenProject] = useState<Project | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
-  const [activeType, setActiveType] = useState<string | null>(null)
-  const [activeStack, setActiveStack] = useState<string | null>(null)
+  const [activeFilter, setActiveFilter] = useState<ActiveFilter>(null)
   const [activeSection, setActiveSection] = useState<string | null>(null)
 
   useEffect(() => {
@@ -132,9 +159,22 @@ function App() {
   const types = [...new Set(projects.flatMap(project => project.types))].sort((a, b) =>
     a.localeCompare(b),
   )
-  const stacks = [...new Set(projects.flatMap(project => project.stack))].sort((a, b) =>
-    a.localeCompare(b),
-  )
+  const stackMap = new Map<string, Set<string>>()
+  for (const project of projects) {
+    for (const group of project.stack) {
+      const technologies = stackMap.get(group.category) ?? new Set<string>()
+      for (const technology of group.technologies) {
+        technologies.add(technology)
+      }
+      stackMap.set(group.category, technologies)
+    }
+  }
+  const stackGroups = [...stackMap.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([category, technologies]) => ({
+      category,
+      technologies: [...technologies].sort((a, b) => a.localeCompare(b)),
+    }))
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) {
@@ -156,11 +196,19 @@ function App() {
     }
   }, [openProject])
 
-  const visibleProjects = projects.filter(
-    project =>
-      (activeType === null || project.types.includes(activeType)) &&
-      (activeStack === null || project.stack.includes(activeStack)),
-  )
+  const visibleProjects = projects.filter(project => {
+    if (!activeFilter) {
+      return true
+    }
+    if (activeFilter.kind === 'type') {
+      return project.types.includes(activeFilter.value)
+    }
+    return project.stack.some(group => group.technologies.includes(activeFilter.value))
+  })
+  const isTypeActive = (type: string) =>
+    activeFilter?.kind === 'type' && activeFilter.value === type
+  const isTechActive = (tech: string) =>
+    activeFilter?.kind === 'stack' && activeFilter.value === tech
 
   return (
     <div className="page">
@@ -340,7 +388,7 @@ function App() {
               </h2>
               <p>
                 Progetti scelti per mostrare profondità, ampiezza e contesti
-                diversi. Filtra per tipo e stack per vedere cosa cambia.
+                diversi. Filtra per tipo o stack per vedere cosa cambia.
               </p>
             </div>
             <span className="project-count">
@@ -353,49 +401,62 @@ function App() {
               <span className="filter-label">Tipo</span>
               <div className="filter-pills">
                 <button
-                  className={`filter-pill${activeType === null ? ' is-active' : ''}`}
+                  className={`filter-pill${activeFilter === null ? ' is-active' : ''}`}
                   type="button"
-                  aria-pressed={activeType === null}
-                  onClick={() => setActiveType(null)}
+                  aria-pressed={activeFilter === null}
+                  onClick={() => setActiveFilter(null)}
                 >
                   Tutti
                 </button>
                 {types.map(type => (
                   <button
-                    className={`filter-pill${activeType === type ? ' is-active' : ''}`}
+                    className={`filter-pill${isTypeActive(type) ? ' is-active' : ''}`}
                     key={type}
                     type="button"
-                    aria-pressed={activeType === type}
-                    onClick={() => setActiveType(type)}
+                    aria-pressed={isTypeActive(type)}
+                    onClick={() => setActiveFilter({kind: 'type', value: type})}
                   >
                     {typeLabel(type)}
                   </button>
                 ))}
               </div>
             </div>
-            <div className="filter-group" role="group" aria-label="Filtra i progetti per stack">
-              <span className="filter-label">Stack</span>
-              <div className="filter-pills">
+            <div
+              className="filter-group filter-group--stack"
+              role="group"
+              aria-label="Filtra i progetti per tecnologia"
+            >
+              <div className="stack-filter-head">
+                <span className="filter-label">Stack</span>
                 <button
-                  className={`filter-pill${activeStack === null ? ' is-active' : ''}`}
+                  className={`filter-pill${activeFilter === null ? ' is-active' : ''}`}
                   type="button"
-                  aria-pressed={activeStack === null}
-                  onClick={() => setActiveStack(null)}
+                  aria-pressed={activeFilter === null}
+                  onClick={() => setActiveFilter(null)}
                 >
                   Tutti
                 </button>
-                {stacks.map(stack => (
-                  <button
-                    className={`filter-pill${activeStack === stack ? ' is-active' : ''}`}
-                    key={stack}
-                    type="button"
-                    aria-pressed={activeStack === stack}
-                    onClick={() => setActiveStack(stack)}
-                  >
-                    {stack}
-                  </button>
-                ))}
               </div>
+              {stackGroups.map(group => (
+                <div className="stack-filter-row" key={group.category}>
+                  <span className="stack-filter-label">{typeLabel(group.category)}</span>
+                  <div className="filter-pills">
+                    {group.technologies.map(technology => (
+                      <button
+                        className={`filter-pill${isTechActive(technology) ? ' is-active' : ''}`}
+                        key={technology}
+                        type="button"
+                        aria-pressed={isTechActive(technology)}
+                        onClick={() =>
+                          setActiveFilter({kind: 'stack', value: technology})
+                        }
+                      >
+                        {technology}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
 
@@ -440,16 +501,23 @@ function App() {
                     </div>
                     <h3>{project.name}</h3>
                     <p className="project-subtitle">{project.tagline}</p>
+                    {projectPeriod(project) ? (
+                      <p className="project-period">{projectPeriod(project)}</p>
+                    ) : null}
                     <p className="project-description">{project.description}</p>
                     <div className="project-tags">
                       {project.types.map(type => (
                         <button
-                          className={`tag-chip${activeType === type ? ' is-active' : ''}`}
+                          className={`tag-chip${isTypeActive(type) ? ' is-active' : ''}`}
                           key={type}
                           type="button"
-                          aria-pressed={activeType === type}
+                          aria-pressed={isTypeActive(type)}
                           onClick={() =>
-                            setActiveType(current => (current === type ? null : type))
+                            setActiveFilter(current =>
+                              current?.kind === 'type' && current.value === type
+                                ? null
+                                : {kind: 'type', value: type},
+                            )
                           }
                         >
                           {typeLabel(type)}
@@ -457,7 +525,9 @@ function App() {
                       ))}
                     </div>
                     <div className="project-foot">
-                      <span className="project-stack">{project.stack.join(' · ')}</span>
+                      <div className="project-stack">
+                        {project.stack.flatMap(group => group.technologies).join(' · ')}
+                      </div>
                       <span className="project-highlight">{project.highlight}</span>
                     </div>
                   </article>
@@ -538,7 +608,17 @@ function App() {
             <div className="dialog-scroll" tabIndex={-1}>
               <h2 id="project-dialog-title">{openProject.name}</h2>
               <p className="dialog-tagline">{openProject.tagline}</p>
+              {projectPeriod(openProject) ? (
+                <p className="dialog-period">{projectPeriod(openProject)}</p>
+              ) : null}
               <p className="dialog-description">{openProject.description}</p>
+              {openProject.sections.map(section =>
+                section.title ? null : (
+                  <div className="dialog-intro" key={section.id}>
+                    <Markdown text={section.markdown} />
+                  </div>
+                ),
+              )}
               <div className="dialog-meta">
                 <div className="dialog-tags">
                   <span className="dialog-label">Tipo</span>
@@ -548,12 +628,19 @@ function App() {
                     </span>
                   ))}
                 </div>
-                <div className="dialog-tags">
+                <div className="dialog-stack">
                   <span className="dialog-label">Stack</span>
-                  {openProject.stack.map(tech => (
-                    <span className="stack-chip" key={tech}>
-                      {tech}
-                    </span>
+                  {openProject.stack.map(group => (
+                    <div className="dialog-stack-row" key={group.category}>
+                      <span className="dialog-label dialog-category">{typeLabel(group.category)}</span>
+                      <div className="dialog-tags">
+                        {group.technologies.map(tech => (
+                          <span className="stack-chip" key={tech}>
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               </div>
@@ -566,12 +653,14 @@ function App() {
                 Apri su GitHub ↗
               </a>
               <div className="dialog-sections">
-                {openProject.sections.map(section => (
-                  <section className="dialog-section" key={section.id}>
-                    <h3>{section.title}</h3>
-                    <Markdown text={section.markdown} />
-                  </section>
-                ))}
+                {openProject.sections.map(section =>
+                  section.title ? (
+                    <section className="dialog-section" key={section.id}>
+                      <h3>{section.title}</h3>
+                      <Markdown text={section.markdown} />
+                    </section>
+                  ) : null,
+                )}
               </div>
             </div>
           </div>

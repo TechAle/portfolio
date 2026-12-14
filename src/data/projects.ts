@@ -2,8 +2,13 @@ const projectsUrl = 'https://raspale.duckdns.org/projects'
 
 export type ProjectSection = {
   id: string
-  title: string
+  title: string | null
   markdown: string
+}
+
+export type StackCategory = {
+  category: string
+  technologies: string[]
 }
 
 export type Project = {
@@ -12,12 +17,14 @@ export type Project = {
   tagline: string
   description: string
   highlight: string
-  stack: string[]
+  stack: StackCategory[]
   types: string[]
   priority: number
   status: string
   url: string
   languages: string[]
+  start_date: string | null
+  end_date: string | null
   sections: ProjectSection[]
 }
 

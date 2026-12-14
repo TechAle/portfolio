@@ -639,6 +639,31 @@ h1 {
   gap: 8px;
 }
 
+.filter-group--stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.stack-filter-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stack-filter-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.stack-filter-label {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
 .filter-pill {
   padding: 8px 12px;
   border: 1px solid var(--line);
@@ -809,6 +834,14 @@ h1 {
   font-weight: 600;
 }
 
+.project-period {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
 .project-description {
   position: relative;
   z-index: 1;
@@ -872,6 +905,7 @@ h1 {
   max-width: 58%;
   overflow-wrap: anywhere;
 }
+
 
 .project-highlight {
   max-width: 30%;
@@ -1051,6 +1085,14 @@ h1 {
   font-weight: 600;
 }
 
+.dialog-period {
+  margin: -10px 0 18px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
 .dialog-description {
   max-width: 640px;
   margin: 0;
@@ -1072,6 +1114,27 @@ h1 {
   gap: 6px;
 }
 
+.dialog-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialog-stack-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+}
+
+.dialog-label.dialog-category {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
 .dialog-label {
   min-width: 44px;
   color: var(--muted);
@@ -1079,6 +1142,17 @@ h1 {
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
+}
+
+.dialog-intro {
+  margin-top: 22px;
+}
+
+.dialog-intro p {
+  margin: 0 0 12px;
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 500;
 }
 
 .dialog-section {
