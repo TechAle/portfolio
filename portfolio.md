@@ -1,19 +1,20 @@
 ---
 name: Portfolio
-tagline: Il sito che stai guardando
-description: Sito personale in React e TypeScript, una pagina sola, con i progetti caricati quando la pagina si apre da un'API mia e i contenuti che arrivano dai repository invece che da un database.
+tagline: Un portfolio che si aggiorna dai repository
+description: Sito personale in React 19 e TypeScript, una pagina, con i progetti caricati da un'API mia che legge i repository GitHub. Nessun CMS, pubblicare un progetto significa fare un commit.
 highlight: React 19 · deploy automatico
 stack:
-  - React
-  - TypeScript
-  - Vite
-languages: [TypeScript]
+  linguaggi: [TypeScript]
+  frontend: [React, Vite]
+  devops: [GitHub Actions]
 types: [frontend]
 priority: 2
 status: active
 start_date: 2026-12
 end_date:
 ---
+
+Un portfolio senza CMS, dove i progetti arrivano da un'API che legge i repository e pubblicare significa fare un commit.
 
 ## Contesto
 
