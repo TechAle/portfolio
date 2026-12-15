@@ -26,6 +26,25 @@ const sections: Section[] = [
 
 const projectTones = ['peach', 'lavender', 'mint', 'butter'] as const
 
+const ratedSkills = [
+  {name: 'Python', rating: 5, level: 'Esperto'},
+  {name: 'JavaScript', rating: 4, level: 'Avanzato'},
+  {name: 'Java', rating: 4, level: 'Avanzato'},
+] as const
+
+const otherSkills = [
+  'TypeScript',
+  'Node',
+  'Express',
+  'React',
+  'React Native',
+  'FastAPI',
+  'SQL',
+  'Docker',
+  'CI',
+  'Linux',
+]
+
 const months = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
 
 function monthLabel(value: string): string | null {
@@ -55,14 +74,22 @@ function projectPeriod(project: Project): string | null {
 function typeLabel(type: string): string {
   let wordStart = true
   return type
-    .split(/([/\s-]+)/)
+    .split(/([/\s]+)/)
     .map(part => {
       if (!part) {
         return part
       }
-      if (/^[/\s-]+$/.test(part)) {
-        wordStart = /[/\s]/.test(part)
+      if (/^[/\s]+$/.test(part)) {
+        wordStart = true
         return part
+      }
+      if (part.includes('-')) {
+        const words = part.split('-')
+        const label = words.every(word => word.length <= 3)
+          ? words.map(word => word.toUpperCase()).join('-')
+          : [words[0].charAt(0).toUpperCase() + words[0].slice(1), ...words.slice(1)].join(' ')
+        wordStart = false
+        return label
       }
       const label =
         part.length <= 3
@@ -93,6 +120,23 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
+function Stars({value}: {value: number}) {
+  return (
+    <span className="stars" role="img" aria-label={`${value} stelle su 5`}>
+      {[0, 1, 2, 3, 4].map(index => (
+        <svg
+          className={`star${index < value ? ' on' : ''}`}
+          viewBox="0 0 24 24"
+          key={index}
+          aria-hidden="true"
+        >
+          <path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3-5.7-3.1-5.7 3.1 1.2-6.3L2.8 9.3l6.4-.8L12 2.6z" />
+        </svg>
+      ))}
+    </span>
+  )
+}
+
 function PlaneIcon() {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
@@ -106,7 +150,10 @@ function App() {
   const [projectsError, setProjectsError] = useState(false)
   const [openProject, setOpenProject] = useState<Project | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
+  const [skillsOpen, setSkillsOpen] = useState(false)
+  const skillsDialogRef = useRef<HTMLDialogElement>(null)
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>(null)
+  const [stackFiltersOpen, setStackFiltersOpen] = useState(false)
   const [activeSection, setActiveSection] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
 
@@ -195,12 +242,18 @@ function App() {
       stackMap.set(group.category, technologies)
     }
   }
-  const stackGroups = [...stackMap.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([category, technologies]) => ({
-      category,
-      technologies: [...technologies].sort((a, b) => a.localeCompare(b)),
-    }))
+  const languages = [...new Set(projects.flatMap(project => project.languages))].sort((a, b) =>
+    a.localeCompare(b),
+  )
+  const stackGroups = [
+    ...(languages.length > 0 ? [{category: 'linguaggi', technologies: languages}] : []),
+    ...[...stackMap.entries()]
+      .sort(([a], [b]) => a.localeCompare(b))
+      .map(([category, technologies]) => ({
+        category,
+        technologies: [...technologies].sort((a, b) => a.localeCompare(b)),
+      })),
+  ]
   useEffect(() => {
     const dialog = dialogRef.current
     if (!dialog) {
@@ -211,16 +264,31 @@ function App() {
         dialog.showModal()
         dialog.querySelector<HTMLElement>('.dialog-scroll')?.focus()
       }
-      document.documentElement.style.overflow = 'hidden'
-      document.body.style.overflow = 'hidden'
-    } else {
-      if (dialog.open) {
-        dialog.close()
-      }
-      document.documentElement.style.overflow = ''
-      document.body.style.overflow = ''
+    } else if (dialog.open) {
+      dialog.close()
     }
   }, [openProject])
+
+  useEffect(() => {
+    const dialog = skillsDialogRef.current
+    if (!dialog) {
+      return
+    }
+    if (skillsOpen) {
+      if (!dialog.open) {
+        dialog.showModal()
+        dialog.querySelector<HTMLElement>('.dialog-scroll')?.focus()
+      }
+    } else if (dialog.open) {
+      dialog.close()
+    }
+  }, [skillsOpen])
+
+  useEffect(() => {
+    const locked = Boolean(openProject || skillsOpen)
+    document.documentElement.style.overflow = locked ? 'hidden' : ''
+    document.body.style.overflow = locked ? 'hidden' : ''
+  }, [openProject, skillsOpen])
 
   const visibleProjects = projects.filter(project => {
     if (!activeFilter) {
@@ -229,7 +297,10 @@ function App() {
     if (activeFilter.kind === 'type') {
       return project.types.includes(activeFilter.value)
     }
-    return project.stack.some(group => group.technologies.includes(activeFilter.value))
+    return (
+      project.languages.includes(activeFilter.value) ||
+      project.stack.some(group => group.technologies.includes(activeFilter.value))
+    )
   })
   const isTypeActive = (type: string) =>
     activeFilter?.kind === 'type' && activeFilter.value === type
@@ -266,6 +337,10 @@ function App() {
             <p className="lead">
               Costruisco backend, API, client e automazione: dal database
               all’interfaccia.
+            </p>
+            <p className="lead-proof">
+              Sei anni di codice: un client open source da 49.000 righe, un
+              server che gira su un Raspberry in casa, tre mesi in RFI.
             </p>
             <div className="actions">
               <a className="btn" href={`mailto:${email}`}>
@@ -305,6 +380,20 @@ function App() {
               </a>
             ))}
           </div>
+
+          <nav className="mobile-nav" aria-label="Sezioni">
+            {sections.map(section => (
+              <a
+                className={`mobile-nav-item ${section.className}${activeSection === section.id ? ' is-active' : ''}`}
+                href={section.href}
+                aria-current={activeSection === section.id ? 'location' : undefined}
+                key={section.id}
+              >
+                <i aria-hidden="true" />
+                <span>{section.label}</span>
+              </a>
+            ))}
+          </nav>
         </section>
 
         <section className="section about-section" id="about">
@@ -381,28 +470,24 @@ function App() {
                 </div>
               </div>
 
-              <div className="stack-block">
-                <span className="stack-label">Stack</span>
-                <div className="stack-chips">
-                  {[
-                    'TypeScript',
-                    'Node',
-                    'Express',
-                    'React',
-                    'React Native',
-                    'Python',
-                    'FastAPI',
-                    'SQL',
-                    'Java',
-                    'Docker',
-                    'CI',
-                    'Linux',
-                  ].map(item => (
-                    <span className="stack-chip" key={item}>
-                      {item}
-                    </span>
+              <div className="skills-block">
+                <span className="stack-label">Linguaggi</span>
+                <div className="skill-ratings">
+                  {ratedSkills.map(skill => (
+                    <div className="skill-row" key={skill.name}>
+                      <span className="skill-name">{skill.name}</span>
+                      <Stars value={skill.rating} />
+                      <span className="skill-level">{skill.level}</span>
+                    </div>
                   ))}
                 </div>
+                <button
+                  className="skills-more"
+                  type="button"
+                  onClick={() => setSkillsOpen(true)}
+                >
+                  Controlla le altre competenze <span aria-hidden="true">→</span>
+                </button>
               </div>
 
               <a className="btn cv-btn" href={cvHref} download="Alessandro-Condello-CV.pdf">
@@ -453,12 +538,28 @@ function App() {
                 ))}
               </div>
             </div>
-            <div
-              className="filter-group filter-group--stack"
-              role="group"
-              aria-label="Filtra i progetti per tecnologia"
-            >
-              <div className="stack-filter-head">
+            <div className="stack-toggle-row">
+              <button
+                className={`stack-toggle${activeFilter?.kind === 'stack' ? ' is-active' : ''}`}
+                type="button"
+                aria-expanded={stackFiltersOpen}
+                aria-controls="stack-filters"
+                onClick={() => setStackFiltersOpen(open => !open)}
+              >
+                {activeFilter?.kind === 'stack'
+                  ? `Stack: ${activeFilter.value}`
+                  : 'Filtra per stack'}
+                <span aria-hidden="true">{stackFiltersOpen ? '−' : '+'}</span>
+              </button>
+            </div>
+            {stackFiltersOpen ? (
+              <div
+                id="stack-filters"
+                className="filter-group filter-group--stack"
+                role="group"
+                aria-label="Filtra i progetti per tecnologia"
+              >
+                <div className="stack-filter-head">
                 <span className="filter-label">Stack</span>
                 <button
                   className={`filter-pill${activeFilter === null ? ' is-active' : ''}`}
@@ -479,9 +580,10 @@ function App() {
                         key={technology}
                         type="button"
                         aria-pressed={isTechActive(technology)}
-                        onClick={() =>
+                        onClick={() => {
                           setActiveFilter({kind: 'stack', value: technology})
-                        }
+                          setStackFiltersOpen(false)
+                        }}
                       >
                         {technology}
                       </button>
@@ -489,7 +591,8 @@ function App() {
                   </div>
                 </div>
               ))}
-            </div>
+              </div>
+            ) : null}
           </div>
 
           {projectsError ? (
@@ -539,21 +642,9 @@ function App() {
                     <p className="project-description">{project.description}</p>
                     <div className="project-tags">
                       {project.types.map(type => (
-                        <button
-                          className={`tag-chip${isTypeActive(type) ? ' is-active' : ''}`}
-                          key={type}
-                          type="button"
-                          aria-pressed={isTypeActive(type)}
-                          onClick={() =>
-                            setActiveFilter(current =>
-                              current?.kind === 'type' && current.value === type
-                                ? null
-                                : {kind: 'type', value: type},
-                            )
-                          }
-                        >
+                        <span className="tag-chip" key={type}>
                           {typeLabel(type)}
-                        </button>
+                        </span>
                       ))}
                     </div>
                     <div className="project-foot">
@@ -582,9 +673,8 @@ function App() {
           <div className="contact-card">
             <h2>Parliamo.</h2>
             <p>
-              Cerco un ruolo da sviluppatore, dove poter lavorare su backend,
-              full-stack, automazione e data analysis. Scrivimi: rispondo
-              volentieri.
+              Cerco un ruolo da sviluppatore, con particolare attenzione a
+              backend, dati e automazione. Scrivimi: rispondo volentieri.
             </p>
             <div className="contact-mail-row">
               <a
@@ -594,7 +684,7 @@ function App() {
                   void copyEmail()
                 }}
               >
-                {email}
+                <span className="contact-mail-text">{email}</span>
               </a>
               <button className="contact-copy" type="button" onClick={copyEmail}>
                 {copied ? 'Copiato' : 'Copia'}
@@ -614,14 +704,14 @@ function App() {
               <a href={cvHref} download="Alessandro-Condello-CV.pdf">
                 CV PDF ↗
               </a>
-              <span>Cameri (NO) · Milano · Torino · remoto · disponibile per trasferte</span>
+              <span>Cameri (NO), disponibile a Milano, Torino e in remoto.</span>
             </div>
           </div>
         </section>
       </main>
 
       <footer className="foot">
-        <span>Alessandro Condello · 2026</span>
+        <span>Alessandro Condello · aggiornato a dicembre 2026</span>
         <a href="#top">Torna su ↑</a>
       </footer>
 
@@ -663,31 +753,6 @@ function App() {
                   </div>
                 ),
               )}
-              <div className="dialog-meta">
-                <div className="dialog-tags">
-                  <span className="dialog-label">Tipo</span>
-                  {openProject.types.map(type => (
-                    <span className="stack-chip" key={type}>
-                      {typeLabel(type)}
-                    </span>
-                  ))}
-                </div>
-                <div className="dialog-stack">
-                  <span className="dialog-label">Stack</span>
-                  {openProject.stack.map(group => (
-                    <div className="dialog-stack-row" key={group.category}>
-                      <span className="dialog-label dialog-category">{typeLabel(group.category)}</span>
-                      <div className="dialog-tags">
-                        {group.technologies.map(tech => (
-                          <span className="stack-chip" key={tech}>
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
               <a
                 className="dialog-github"
                 href={openProject.url}
@@ -705,6 +770,57 @@ function App() {
                     </section>
                   ) : null,
                 )}
+              </div>
+            </div>
+          </div>
+        ) : null}
+      </dialog>
+
+      <dialog
+        ref={skillsDialogRef}
+        className="project-dialog"
+        aria-labelledby="skills-dialog-title"
+        onClose={() => setSkillsOpen(false)}
+        onClick={event => {
+          if (event.target === event.currentTarget) {
+            skillsDialogRef.current?.close()
+          }
+        }}
+      >
+        {skillsOpen ? (
+          <div className="dialog-shell">
+            <header className="dialog-head">
+              <p className="dialog-eyebrow">Competenze</p>
+              <button
+                className="dialog-close"
+                type="button"
+                aria-label="Chiudi"
+                onClick={() => skillsDialogRef.current?.close()}
+              >
+                ×
+              </button>
+            </header>
+            <div className="dialog-scroll" tabIndex={-1}>
+              <h2 id="skills-dialog-title">Competenze.</h2>
+              <p className="dialog-tagline">
+                Le lingue che uso di più, e il resto dello stack.
+              </p>
+              <div className="skills-dialog-list">
+                {ratedSkills.map(skill => (
+                  <div className="skill-row" key={skill.name}>
+                    <span className="skill-name">{skill.name}</span>
+                    <Stars value={skill.rating} />
+                    <span className="skill-level">{skill.level}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="skills-dialog-title">Altre tecnologie</p>
+              <div className="dialog-tags">
+                {otherSkills.map(skill => (
+                  <span className="stack-chip" key={skill}>
+                    {skill}
+                  </span>
+                ))}
               </div>
             </div>
           </div>
