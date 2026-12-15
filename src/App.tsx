@@ -56,6 +56,10 @@ function monthLabel(value: string): string | null {
   return month ? `${month} ${match[1]}` : null
 }
 
+function stackTechnologies(project: Project): string[] {
+  return [...new Set(project.stack.flatMap(group => group.technologies))]
+}
+
 function projectPeriod(project: Project): string | null {
   const start = project.start_date ? monthLabel(project.start_date) : null
   const end = project.end_date ? monthLabel(project.end_date) : null
@@ -649,7 +653,7 @@ function App() {
                     </div>
                     <div className="project-foot">
                       <div className="project-stack">
-                        {project.stack.flatMap(group => group.technologies).join(' · ')}
+                        {stackTechnologies(project).join(' · ')}
                       </div>
                       <span className="project-highlight">{project.highlight}</span>
                     </div>
