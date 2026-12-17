@@ -2,6 +2,7 @@ import {useEffect, useRef, useState} from 'react'
 import {Backdrop} from './components/Backdrop'
 import {Markdown} from './components/Markdown'
 import {fetchProjects, type Project} from './data/projects'
+import {fetchSkills, type Skill} from './data/skills'
 
 type Section = {
   id: string
@@ -25,25 +26,6 @@ const sections: Section[] = [
 ]
 
 const projectTones = ['peach', 'lavender', 'mint', 'butter'] as const
-
-const ratedSkills = [
-  {name: 'Python', rating: 5, level: 'Esperto'},
-  {name: 'JavaScript', rating: 4, level: 'Avanzato'},
-  {name: 'Java', rating: 4, level: 'Avanzato'},
-] as const
-
-const otherSkills = [
-  'TypeScript',
-  'Node',
-  'Express',
-  'React',
-  'React Native',
-  'FastAPI',
-  'SQL',
-  'Docker',
-  'CI',
-  'Linux',
-]
 
 const months = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
 
@@ -124,20 +106,72 @@ async function copyToClipboard(text: string): Promise<boolean> {
   }
 }
 
-function Stars({value}: {value: number}) {
+type RatedSkill = Skill & {score: number}
+
+function formatScore(value: number): string {
+  return value.toLocaleString('it-IT', {maximumFractionDigits: 1})
+}
+
+function StarIcon() {
   return (
-    <span className="stars" role="img" aria-label={`${value} stelle su 5`}>
-      {[0, 1, 2, 3, 4].map(index => (
-        <svg
-          className={`star${index < value ? ' on' : ''}`}
-          viewBox="0 0 24 24"
-          key={index}
-          aria-hidden="true"
-        >
-          <path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3-5.7-3.1-5.7 3.1 1.2-6.3L2.8 9.3l6.4-.8L12 2.6z" />
-        </svg>
-      ))}
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M12 2.6l2.8 5.9 6.4.8-4.7 4.4 1.2 6.3-5.7-3.1-5.7 3.1 1.2-6.3L2.8 9.3l6.4-.8L12 2.6z" />
+    </svg>
+  )
+}
+
+function Stars({value}: {value: number}) {
+  const label =
+    value === 1 ? '1 stella su 5' : `${formatScore(value)} stelle su 5`
+  return (
+    <span className="stars" role="img" aria-label={label}>
+      {[0, 1, 2, 3, 4].map(index => {
+        const remaining = value - index
+        const state =
+          remaining >= 1 ? 'full' : remaining >= 0.5 ? 'half' : 'empty'
+        return (
+          <span className={`star ${state}`} key={index} aria-hidden="true">
+            <StarIcon />
+            {state !== 'empty' ? (
+              <span className="star-fill">
+                <StarIcon />
+              </span>
+            ) : null}
+          </span>
+        )
+      })}
     </span>
+  )
+}
+
+function SkillRow({
+  skill,
+  showDescription = false,
+}: {
+  skill: RatedSkill
+  showDescription?: boolean
+}) {
+  return (
+    <div className="skill-row">
+      <span className="skill-name">
+        {skill.name}
+        {skill.favourite ? (
+          <span
+            className="skill-favourite"
+            role="img"
+            aria-label="Preferita"
+            title="Preferita"
+          >
+            ♥
+          </span>
+        ) : null}
+      </span>
+      <Stars value={skill.score} />
+      <span className="skill-level">{formatScore(skill.score)}/5</span>
+      {showDescription && skill.description ? (
+        <p className="skill-description">{skill.description}</p>
+      ) : null}
+    </div>
   )
 }
 
@@ -152,6 +186,8 @@ function PlaneIcon() {
 function App() {
   const [projects, setProjects] = useState<Project[]>([])
   const [projectsError, setProjectsError] = useState(false)
+  const [skills, setSkills] = useState<Skill[] | null>(null)
+  const [skillsError, setSkillsError] = useState(false)
   const [openProject, setOpenProject] = useState<Project | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [skillsOpen, setSkillsOpen] = useState(false)
@@ -233,6 +269,18 @@ function App() {
     return () => controller.abort()
   }, [])
 
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchSkills(controller.signal)
+      .then(setSkills)
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setSkillsError(true)
+        }
+      })
+    return () => controller.abort()
+  }, [])
+
   const types = [...new Set(projects.flatMap(project => project.types))].sort((a, b) =>
     a.localeCompare(b),
   )
@@ -248,6 +296,25 @@ function App() {
   }
   const languages = [...new Set(projects.flatMap(project => project.languages))].sort((a, b) =>
     a.localeCompare(b),
+  )
+  const ratedSkills = (skills ?? [])
+    .filter((skill): skill is RatedSkill => skill.score !== null)
+    .sort(
+      (a, b) =>
+        Number(b.favourite) - Number(a.favourite) ||
+        b.score - a.score ||
+        a.name.localeCompare(b.name, 'it', {sensitivity: 'base'}),
+    )
+  const unratedSkills = (skills ?? [])
+    .filter(skill => skill.score === null)
+    .sort((a, b) =>
+      a.name.localeCompare(b.name, 'it', {sensitivity: 'base'}),
+    )
+  const languageNames = new Set(
+    languages.map(language => language.toLowerCase()),
+  )
+  const ratedLanguages = ratedSkills.filter(skill =>
+    languageNames.has(skill.name.toLowerCase()),
   )
   const stackGroups = [
     ...(languages.length > 0 ? [{category: 'linguaggi', technologies: languages}] : []),
@@ -476,15 +543,22 @@ function App() {
 
               <div className="skills-block">
                 <span className="stack-label">Linguaggi</span>
-                <div className="skill-ratings">
-                  {ratedSkills.map(skill => (
-                    <div className="skill-row" key={skill.name}>
-                      <span className="skill-name">{skill.name}</span>
-                      <Stars value={skill.rating} />
-                      <span className="skill-level">{skill.level}</span>
-                    </div>
-                  ))}
-                </div>
+                {skillsError ? (
+                  <p className="skills-state">
+                    Impossibile caricare le competenze.
+                  </p>
+                ) : skills === null ||
+                  (projects.length === 0 && !projectsError) ? (
+                  <p className="skills-state">Caricamento competenze…</p>
+                ) : ratedLanguages.length > 0 ? (
+                  <div className="skill-ratings">
+                    {ratedLanguages.map(skill => (
+                      <SkillRow skill={skill} key={skill.slug} />
+                    ))}
+                  </div>
+                ) : (
+                  <p className="skills-state">Nessun linguaggio valutato.</p>
+                )}
                 <button
                   className="skills-more"
                   type="button"
@@ -807,25 +881,43 @@ function App() {
             <div className="dialog-scroll" tabIndex={-1}>
               <h2 id="skills-dialog-title">Competenze.</h2>
               <p className="dialog-tagline">
-                Le lingue che uso di più, e il resto dello stack.
+                Le competenze che uso di più, e il resto dello stack.
               </p>
-              <div className="skills-dialog-list">
-                {ratedSkills.map(skill => (
-                  <div className="skill-row" key={skill.name}>
-                    <span className="skill-name">{skill.name}</span>
-                    <Stars value={skill.rating} />
-                    <span className="skill-level">{skill.level}</span>
-                  </div>
-                ))}
-              </div>
-              <p className="skills-dialog-title">Altre tecnologie</p>
-              <div className="dialog-tags">
-                {otherSkills.map(skill => (
-                  <span className="stack-chip" key={skill}>
-                    {skill}
-                  </span>
-                ))}
-              </div>
+              {skillsError ? (
+                <p className="skills-state">
+                  Impossibile caricare le competenze.
+                </p>
+              ) : skills === null ? (
+                <p className="skills-state">Caricamento competenze…</p>
+              ) : (
+                <>
+                  {ratedSkills.length > 0 ? (
+                    <div className="skills-dialog-list">
+                      {ratedSkills.map(skill => (
+                        <SkillRow
+                          skill={skill}
+                          showDescription
+                          key={skill.slug}
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="skills-state">Nessuna competenza valutata.</p>
+                  )}
+                  {unratedSkills.length > 0 ? (
+                    <>
+                      <p className="skills-dialog-title">Altre tecnologie</p>
+                      <div className="dialog-tags">
+                        {unratedSkills.map(skill => (
+                          <span className="stack-chip" key={skill.slug}>
+                            {skill.name}
+                          </span>
+                        ))}
+                      </div>
+                    </>
+                  ) : null}
+                </>
+              )}
             </div>
           </div>
         ) : null}
