@@ -108,8 +108,45 @@ async function copyToClipboard(text: string): Promise<boolean> {
 
 type RatedSkill = Skill & {score: number}
 
+const ratingLevels: Record<number, {label: string; description: string}> = {
+  1: {
+    label: 'Principiante',
+    description: 'Conosco la sintassi, servono istruzioni.',
+  },
+  2: {
+    label: 'Didattico',
+    description: 'Appreso a scuola/esercizi, non in progetti veri.',
+  },
+  3: {
+    label: 'Autonomo',
+    description: 'Lo uso da solo per compiti normali in un progetto esistente.',
+  },
+  4: {
+    label: 'Solido/avanzato',
+    description:
+      'Lo uso in progetti veri, risolvo problemi non ovvi, so fare scelte tecniche e debugging senza aiuto.',
+  },
+  5: {
+    label: 'Esperto',
+    description:
+      'Padronanza profonda, anni di pratica, posso impostare l’architettura e insegnarlo.',
+  },
+}
+
 function formatScore(value: number): string {
   return value.toLocaleString('it-IT', {maximumFractionDigits: 1})
+}
+
+function normalizeSearch(value: string): string {
+  return value
+    .toLocaleLowerCase('it')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+}
+
+function ratingLevel(score: number) {
+  const index = Math.max(1, Math.min(5, Math.floor(score)))
+  return ratingLevels[index]
 }
 
 function StarIcon() {
@@ -151,20 +188,12 @@ function SkillRow({
   skill: RatedSkill
   showDescription?: boolean
 }) {
+  const level = ratingLevel(skill.score)
   return (
     <div className="skill-row">
-      <span className="skill-name">
-        {skill.name}
-        {skill.favourite ? (
-          <span
-            className="skill-favourite"
-            role="img"
-            aria-label="Preferita"
-            title="Preferita"
-          >
-            ♥
-          </span>
-        ) : null}
+      <span className="skill-name">{skill.name}</span>
+      <span className="skill-text" title={level.description}>
+        {level.label}
       </span>
       <Stars value={skill.score} />
       <span className="skill-level">{formatScore(skill.score)}/5</span>
@@ -191,6 +220,7 @@ function App() {
   const [openProject, setOpenProject] = useState<Project | null>(null)
   const dialogRef = useRef<HTMLDialogElement>(null)
   const [skillsOpen, setSkillsOpen] = useState(false)
+  const [skillQuery, setSkillQuery] = useState('')
   const skillsDialogRef = useRef<HTMLDialogElement>(null)
   const [activeFilter, setActiveFilter] = useState<ActiveFilter>(null)
   const [stackFiltersOpen, setStackFiltersOpen] = useState(false)
@@ -301,7 +331,6 @@ function App() {
     .filter((skill): skill is RatedSkill => skill.score !== null)
     .sort(
       (a, b) =>
-        Number(b.favourite) - Number(a.favourite) ||
         b.score - a.score ||
         a.name.localeCompare(b.name, 'it', {sensitivity: 'base'}),
     )
@@ -310,12 +339,13 @@ function App() {
     .sort((a, b) =>
       a.name.localeCompare(b.name, 'it', {sensitivity: 'base'}),
     )
-  const languageNames = new Set(
-    languages.map(language => language.toLowerCase()),
-  )
-  const ratedLanguages = ratedSkills.filter(skill =>
-    languageNames.has(skill.name.toLowerCase()),
-  )
+  const favouriteSkills = ratedSkills.filter(skill => skill.favourite)
+  const normalizedSkillQuery = normalizeSearch(skillQuery.trim())
+  const matchesSkillQuery = (skill: Skill) =>
+    normalizedSkillQuery === '' ||
+    normalizeSearch(skill.name).includes(normalizedSkillQuery)
+  const visibleRatedSkills = ratedSkills.filter(matchesSkillQuery)
+  const visibleUnratedSkills = unratedSkills.filter(matchesSkillQuery)
   const stackGroups = [
     ...(languages.length > 0 ? [{category: 'linguaggi', technologies: languages}] : []),
     ...[...stackMap.entries()]
@@ -547,22 +577,24 @@ function App() {
                   <p className="skills-state">
                     Impossibile caricare le competenze.
                   </p>
-                ) : skills === null ||
-                  (projects.length === 0 && !projectsError) ? (
+                ) : skills === null ? (
                   <p className="skills-state">Caricamento competenze…</p>
-                ) : ratedLanguages.length > 0 ? (
+                ) : favouriteSkills.length > 0 ? (
                   <div className="skill-ratings">
-                    {ratedLanguages.map(skill => (
+                    {favouriteSkills.map(skill => (
                       <SkillRow skill={skill} key={skill.slug} />
                     ))}
                   </div>
                 ) : (
-                  <p className="skills-state">Nessun linguaggio valutato.</p>
+                  <p className="skills-state">Nessuna competenza preferita.</p>
                 )}
                 <button
                   className="skills-more"
                   type="button"
-                  onClick={() => setSkillsOpen(true)}
+                  onClick={() => {
+                    setSkillQuery('')
+                    setSkillsOpen(true)
+                  }}
                 >
                   Controlla le altre competenze <span aria-hidden="true">→</span>
                 </button>
@@ -858,7 +890,10 @@ function App() {
         ref={skillsDialogRef}
         className="project-dialog"
         aria-labelledby="skills-dialog-title"
-        onClose={() => setSkillsOpen(false)}
+        onClose={() => {
+          setSkillsOpen(false)
+          setSkillQuery('')
+        }}
         onClick={event => {
           if (event.target === event.currentTarget) {
             skillsDialogRef.current?.close()
@@ -889,11 +924,35 @@ function App() {
                 </p>
               ) : skills === null ? (
                 <p className="skills-state">Caricamento competenze…</p>
+              ) : ratedSkills.length + unratedSkills.length === 0 ? (
+                <p className="skills-state">Nessuna competenza disponibile.</p>
               ) : (
                 <>
-                  {ratedSkills.length > 0 ? (
+                  <div className="skills-search">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      aria-hidden="true"
+                    >
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="m20 20-4-4" />
+                    </svg>
+                    <input
+                      className="skills-search-input"
+                      type="search"
+                      value={skillQuery}
+                      placeholder="Filtra per nome…"
+                      aria-label="Filtra le competenze per nome"
+                      autoComplete="off"
+                      spellCheck={false}
+                      onChange={event => setSkillQuery(event.target.value)}
+                    />
+                  </div>
+                  {visibleRatedSkills.length > 0 ? (
                     <div className="skills-dialog-list">
-                      {ratedSkills.map(skill => (
+                      {visibleRatedSkills.map(skill => (
                         <SkillRow
                           skill={skill}
                           showDescription
@@ -901,20 +960,22 @@ function App() {
                         />
                       ))}
                     </div>
-                  ) : (
-                    <p className="skills-state">Nessuna competenza valutata.</p>
-                  )}
-                  {unratedSkills.length > 0 ? (
+                  ) : null}
+                  {visibleUnratedSkills.length > 0 ? (
                     <>
                       <p className="skills-dialog-title">Altre tecnologie</p>
                       <div className="dialog-tags">
-                        {unratedSkills.map(skill => (
+                        {visibleUnratedSkills.map(skill => (
                           <span className="stack-chip" key={skill.slug}>
                             {skill.name}
                           </span>
                         ))}
                       </div>
                     </>
+                  ) : null}
+                  {visibleRatedSkills.length === 0 &&
+                  visibleUnratedSkills.length === 0 ? (
+                    <p className="skills-state">Nessuna competenza trovata.</p>
                   ) : null}
                 </>
               )}
