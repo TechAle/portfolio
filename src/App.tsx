@@ -888,7 +888,7 @@ function App() {
 
       <dialog
         ref={skillsDialogRef}
-        className="project-dialog"
+        className="project-dialog skills-dialog"
         aria-labelledby="skills-dialog-title"
         onClose={() => {
           setSkillsOpen(false)
@@ -902,22 +902,53 @@ function App() {
       >
         {skillsOpen ? (
           <div className="dialog-shell">
-            <header className="dialog-head">
-              <p className="dialog-eyebrow">Competenze</p>
-              <button
-                className="dialog-close"
-                type="button"
-                aria-label="Chiudi"
-                onClick={() => skillsDialogRef.current?.close()}
-              >
-                ×
-              </button>
-            </header>
-            <div className="dialog-scroll" tabIndex={-1}>
-              <h2 id="skills-dialog-title">Competenze.</h2>
+            <header className="skills-dialog-head">
+              <div className="skills-dialog-title-row">
+                <h2 id="skills-dialog-title">Competenze.</h2>
+                <button
+                  className="dialog-close"
+                  type="button"
+                  aria-label="Chiudi"
+                  onClick={() => skillsDialogRef.current?.close()}
+                >
+                  ×
+                </button>
+              </div>
               <p className="dialog-tagline">
                 Le competenze che uso di più, e il resto dello stack.
               </p>
+            </header>
+            {skillsError ||
+            skills === null ||
+            ratedSkills.length + unratedSkills.length === 0 ? null : (
+              <div className="skills-dialog-toolbar">
+                <div className="skills-search">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="7" />
+                    <path d="m20 20-4-4" />
+                  </svg>
+                  <input
+                    className="skills-search-input"
+                    type="search"
+                    value={skillQuery}
+                    placeholder="Filtra per nome…"
+                    aria-label="Filtra le competenze per nome"
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    enterKeyHint="search"
+                    spellCheck={false}
+                    onChange={event => setSkillQuery(event.target.value)}
+                  />
+                </div>
+              </div>
+            )}
+            <div className="dialog-scroll skills-dialog-scroll" tabIndex={-1}>
               {skillsError ? (
                 <p className="skills-state">
                   Impossibile caricare le competenze.
@@ -928,28 +959,6 @@ function App() {
                 <p className="skills-state">Nessuna competenza disponibile.</p>
               ) : (
                 <>
-                  <div className="skills-search">
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      aria-hidden="true"
-                    >
-                      <circle cx="11" cy="11" r="7" />
-                      <path d="m20 20-4-4" />
-                    </svg>
-                    <input
-                      className="skills-search-input"
-                      type="search"
-                      value={skillQuery}
-                      placeholder="Filtra per nome…"
-                      aria-label="Filtra le competenze per nome"
-                      autoComplete="off"
-                      spellCheck={false}
-                      onChange={event => setSkillQuery(event.target.value)}
-                    />
-                  </div>
                   {visibleRatedSkills.length > 0 ? (
                     <div className="skills-dialog-list">
                       {visibleRatedSkills.map(skill => (
